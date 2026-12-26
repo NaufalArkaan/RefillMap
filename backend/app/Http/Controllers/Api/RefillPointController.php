@@ -1,0 +1,246 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\ListRefillPointsRequest;
+use App\Http\Requests\StoreRefillPointRequest;
+use App\Http\Requests\UpdateRefillPointRequest;
+use App\Http\Resources\RefillPointResource;
+use App\Models\RefillPoint;
+use App\Traits\ApiResponse;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+class RefillPointController extends Controller
+{
+    use ApiResponse;
+
+    /**
+     * List refill points with search, category filter, admin status filters, and pagination.
+     *
+     * Guests and regular users only receive active and verified locations.
+     * Authenticated admins can view all locations and filter by is_active / is_verified.
+     */
+    public function index(ListRefillPointsRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+        $isAdmin = $request->user('sanctum')?->isAdmin() ?? false;
+        $perPage = (int) ($validated['per_page'] ?? 10);
+
+        $query = RefillPoint::query()
+            ->with('category')
+            ->search($validated['search'] ?? null)
+            ->when(
+                isset($validated['category_id']),
+                fn ($builder) => $builder->where('category_id', (int) $validated['category_id'])
+            );
+
+        if ($isAdmin) {
+            if (array_key_exists('is_active', $validated) && $validated['is_active'] !== null) {
+                $query->where('is_active', (bool) $validated['is_active']);
+            }
+
+            if (array_key_exists('is_verified', $validated) && $validated['is_verified'] !== null) {
+                $query->where('is_verified', (bool) $validated['is_verified']);
+            }
+        } else {
+            $query->publiclyVisible();
+        }
+
+        $paginator = $query
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($perPage);
+
+        return $this->paginatedResponse(
+            $paginator,
+            RefillPointResource::collection($paginator->items())->resolve(),
+            'Data lokasi berhasil diambil'
+        );
+    }
+
+    /**
+     * Show a single refill point detail.
+     *
+     * Non-admin callers cannot access inactive or unverified locations (returns 404).
+     */
+    public function show(Request $request, int $id): JsonResponse
+    {
+        $isAdmin = $request->user('sanctum')?->isAdmin() ?? false;
+
+        $refillPoint = RefillPoint::query()
+            ->with('category')
+            ->findOrFail($id);
+
+        if (! $isAdmin && ! $refillPoint->isPubliclyVisible()) {
+            return $this->errorResponse('Data tidak ditemukan', 404);
+        }
+
+        return $this->successResponse(
+            (new RefillPointResource($refillPoint))->resolve(),
+            'Detail lokasi berhasil diambil'
+        );
+    }
+
+    /**
+     * Create a new refill point (admin only).
+     */
+    public function store(StoreRefillPointRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+        $imagePath = $validated['image'] ?? null;
+
+        if ($request->hasFile('image')) {
+            $imagePath = $request->file('image')->store('refill-points', 'public');
+        }
+
+        $refillPoint = DB::transaction(function () use ($validated, $imagePath): RefillPoint {
+            $point = RefillPoint::query()->create([
+                'category_id' => (int) $validated['category_id'],
+                'name' => $validated['name'],
+                'slug' => RefillPoint::generateUniqueSlug($validated['name']),
+                'description' => $validated['description'] ?? null,
+                'address' => $validated['address'],
+                'latitude' => (float) $validated['latitude'],
+                'longitude' => (float) $validated['longitude'],
+                'operating_hours' => $validated['operating_hours'] ?? null,
+                'facilities' => $validated['facilities'] ?? null,
+                'image' => $imagePath,
+                'is_active' => array_key_exists('is_active', $validated)
+                    ? (bool) $validated['is_active']
+                    : true,
+                'is_verified' => array_key_exists('is_verified', $validated)
+                    ? (bool) $validated['is_verified']
+                    : false,
+            ]);
+
+            return $point->load('category');
+        });
+
+        return $this->successResponse(
+            (new RefillPointResource($refillPoint))->resolve(),
+            'Lokasi berhasil ditambahkan',
+            201
+        );
+    }
+
+    /**
+     * Update an existing refill point (admin only).
+     */
+    public function update(UpdateRefillPointRequest $request, int $id): JsonResponse
+    {
+        $refillPoint = RefillPoint::query()->findOrFail($id);
+        $validated = $request->validated();
+        $oldImage = $refillPoint->image;
+        $newUploadedImage = null;
+
+        if ($request->hasFile('image')) {
+            $newUploadedImage = $request->file('image')->store('refill-points', 'public');
+        }
+
+        $refillPoint = DB::transaction(function () use ($refillPoint, $validated, $newUploadedImage): RefillPoint {
+            $slug = $refillPoint->name !== $validated['name']
+                ? RefillPoint::generateUniqueSlug($validated['name'], $refillPoint->id)
+                : $refillPoint->slug;
+
+            $payload = [
+                'category_id' => (int) $validated['category_id'],
+                'name' => $validated['name'],
+                'slug' => $slug,
+                'description' => array_key_exists('description', $validated)
+                    ? $validated['description']
+                    : $refillPoint->description,
+                'address' => $validated['address'],
+                'latitude' => (float) $validated['latitude'],
+                'longitude' => (float) $validated['longitude'],
+                'operating_hours' => array_key_exists('operating_hours', $validated)
+                    ? $validated['operating_hours']
+                    : $refillPoint->operating_hours,
+                'facilities' => array_key_exists('facilities', $validated)
+                    ? $validated['facilities']
+                    : $refillPoint->facilities,
+                'is_active' => array_key_exists('is_active', $validated)
+                    ? (bool) $validated['is_active']
+                    : $refillPoint->is_active,
+                'is_verified' => array_key_exists('is_verified', $validated)
+                    ? (bool) $validated['is_verified']
+                    : $refillPoint->is_verified,
+            ];
+
+            if ($newUploadedImage !== null) {
+                $payload['image'] = $newUploadedImage;
+            } elseif (array_key_exists('image', $validated)) {
+                $payload['image'] = $validated['image'];
+            }
+
+            $refillPoint->update($payload);
+
+            return $refillPoint->fresh(['category']);
+        });
+
+        if (
+            $newUploadedImage !== null
+            && $oldImage !== null
+            && str_starts_with($oldImage, 'refill-points/')
+            && Storage::disk('public')->exists($oldImage)
+        ) {
+            Storage::disk('public')->delete($oldImage);
+        }
+
+        return $this->successResponse(
+            (new RefillPointResource($refillPoint))->resolve(),
+            'Lokasi berhasil diperbarui'
+        );
+    }
+
+    /**
+     * Delete a refill point if no reports reference it (admin only).
+     */
+    public function destroy(int $id): JsonResponse
+    {
+        $refillPoint = RefillPoint::query()->findOrFail($id);
+        $imageToDelete = $refillPoint->image;
+
+        try {
+            $deleted = DB::transaction(function () use ($refillPoint): bool {
+                if ($refillPoint->reports()->exists()) {
+                    return false;
+                }
+
+                $refillPoint->delete();
+
+                return true;
+            });
+        } catch (QueryException $e) {
+            if ((string) $e->getCode() === '23000') {
+                return $this->errorResponse(
+                    'Lokasi tidak dapat dihapus karena masih memiliki laporan terkait',
+                    409
+                );
+            }
+
+            throw $e;
+        }
+
+        if (! $deleted) {
+            return $this->errorResponse(
+                'Lokasi tidak dapat dihapus karena masih memiliki laporan terkait',
+                409
+            );
+        }
+
+        if (
+            $imageToDelete !== null
+            && str_starts_with($imageToDelete, 'refill-points/')
+            && Storage::disk('public')->exists($imageToDelete)
+        ) {
+            Storage::disk('public')->delete($imageToDelete);
+        }
+
+        return $this->successResponse(null, 'Lokasi berhasil dihapus');
+    }
+}
