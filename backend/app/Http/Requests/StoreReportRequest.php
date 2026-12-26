@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\Report;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreReportRequest extends FormRequest
+{
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        return $this->user() !== null;
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'refill_point_id' => ['required', 'integer', 'exists:refill_points,id'],
+            'report_type' => ['required', 'string', Rule::in(Report::TYPES)],
+            'description' => ['required', 'string', 'max:5000'],
+            'photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ];
+    }
+
+    /**
+     * Custom validation messages.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'refill_point_id.required' => 'Lokasi wajib dipilih',
+            'refill_point_id.integer' => 'Lokasi tidak valid',
+            'refill_point_id.exists' => 'Lokasi yang dilaporkan tidak ditemukan',
+            'report_type.required' => 'Jenis laporan wajib dipilih',
+            'report_type.in' => 'Jenis laporan tidak valid',
+            'description.required' => 'Deskripsi laporan wajib diisi',
+            'description.string' => 'Deskripsi laporan harus berupa teks',
+            'description.max' => 'Deskripsi laporan maksimal 5000 karakter',
+            'photo.file' => 'Foto pendukung harus berupa file unggahan yang valid',
+            'photo.image' => 'Foto pendukung harus berupa file gambar yang valid',
+            'photo.mimes' => 'Format foto harus jpg, jpeg, png, atau webp',
+            'photo.max' => 'Ukuran foto maksimal 2 MB',
+        ];
+    }
+}

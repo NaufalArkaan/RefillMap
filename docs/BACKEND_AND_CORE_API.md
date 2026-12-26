@@ -257,12 +257,8 @@ Validasi utama:
 
 ## 5. Panduan Handoff Tim
 
-### Untuk Agent 03 (Mail — Auth, Reports, Dashboard, Users)
-- Gunakan trait `App\Traits\ApiResponse` agar seluruh response Auth, Reports, Dashboard, dan Users konsisten 100%.
-- Model `User` sudah memakai `HasApiTokens`, `role` (`User::ROLE_ADMIN`, `User::ROLE_USER`), helper `isAdmin()` / `isUser()`, dan proteksi mass-assignment `role`.
-- Model `Report` sudah dilengkapi konstanta `Report::TYPES`, `Report::STATUSES`, relasi `user()` & `refillPoint()`, serta helper `isPending()`.
-- Middleware `'admin'` (`EnsureUserIsAdmin`) sudah terdaftar di `bootstrap/app.php` dan siap dipakai pada route grup `['auth:sanctum', 'admin']` (misalnya `PATCH /api/reports/{id}/status`, `GET /api/dashboard/stats`, `GET /api/users`).
-- Jangan mengubah skema migration yang sudah ada; tambahkan controller, Form Request, Policy (misal `ReportPolicy`), Resource, dan route baru langsung pada `backend/routes/api.php`.
+### Status Modul Agent 03 (Mail — Auth, Reports, Dashboard, Users)
+- Seluruh endpoint Autentikasi (`/api/register`, `/api/login`, `/api/logout`, `/api/user`), Pelaporan (`/api/reports`, `/api/reports/{id}`, `/api/reports/{id}/status` beserta `ReportPolicy` & upload foto), Direktori Pengguna (`/api/users`), dan Statistik Dashboard (`/api/dashboard/stats`) telah diimplementasikan menggunakan `App\Traits\ApiResponse` dan didokumentasikan lengkap di [AUTH_REPORTS_AND_ADMIN_API.md](AUTH_REPORTS_AND_ADMIN_API.md).
 
 ### Untuk Agent 02 (Syahrial — Frontend Next.js) & Agent 04 (Farid — Interactive Map)
 - Set `NEXT_PUBLIC_API_URL=http://localhost:8000/api` di frontend.

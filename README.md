@@ -9,8 +9,11 @@ Aplikasi web direktori titik isi ulang air minum (**Water Refill Station Directo
 ```text
 RefillMap/
 ├── backend/                                        # Laravel 12.x RESTful API (MySQL + Sanctum)
-├── docs/                                           # Dokumentasi teknis backend & Core API
-│   └── BACKEND_AND_CORE_API.md
+├── frontend/                                       # Next.js 15 App Router (TypeScript + Tailwind + Leaflet)
+├── docs/                                           # Dokumentasi teknis arsitektur & REST API
+│   ├── BACKEND_AND_CORE_API.md
+│   ├── AUTH_REPORTS_AND_ADMIN_API.md
+│   └── FRONTEND_ARCHITECTURE.md
 ├── RefillMap — System Core Specification & Master Prompt.md
 ├── RefillMap_ERD_API_Specification.md
 └── README.md
@@ -127,6 +130,8 @@ php artisan route:list --path=api
 
 ## Dokumentasi Lanjutan
 
-- [Dokumentasi Backend & Core API](docs/BACKEND_AND_CORE_API.md) — detail arsitektur, skema database, spesifikasi request/response semua Core API, query parameter, error handling, dan panduan handoff antar-tim.
+- [Dokumentasi Backend & Core API](docs/BACKEND_AND_CORE_API.md) — detail arsitektur, skema database, spesifikasi request/response Core API (`Refill Points` & `Categories`), query parameter, dan error handling.
+- [Dokumentasi Autentikasi, Otorisasi, Pelaporan, Pengguna & Dashboard API](docs/AUTH_REPORTS_AND_ADMIN_API.md) — spesifikasi endpoint `Auth`, `Reports` (termasuk upload foto & `ReportPolicy`), `Users`, `Dashboard Stats`, serta checklist pengujian Postman / Thunder Client.
+- [Dokumentasi Arsitektur Frontend & Design System](docs/FRONTEND_ARCHITECTURE.md) — struktur Next.js App Router, design system, service layer API, dan integrasi peta Leaflet.
 - [RefillMap — ERD & RESTful API Specification](RefillMap_ERD_API_Specification.md) — kontrak ERD dan API utama seluruh aplikasi.
 - [RefillMap — System Core Specification](RefillMap%20—%20System%20Core%20Specification%20%26%20Master%20Prompt.md) — spesifikasi menyeluruh sistem RefillMap.
