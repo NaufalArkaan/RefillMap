@@ -1,0 +1,319 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  MapPin,
+  Clock,
+  CheckCircle2,
+  Navigation,
+  Copy,
+  Check,
+  Flag,
+  ExternalLink,
+  Droplets,
+} from "lucide-react";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
+import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { Card, CardBody } from "@/components/ui/Card";
+import { ErrorState, LoadingBlock } from "@/components/ui/States";
+import { RefillMapView } from "@/components/map/RefillMapView";
+import { useToast } from "@/contexts/ToastContext";
+import { locationService } from "@/services/location.service";
+import { getErrorMessage } from "@/services/api";
+import { FACILITY_LABELS } from "@/lib/constants";
+import {
+  buildGoogleMapsDirectionsUrl,
+  buildOpenStreetMapUrl,
+  formatCoordinates,
+  resolveMediaUrl,
+  stripDemoTag,
+} from "@/lib/utils";
+import type { RefillPoint } from "@/types";
+
+export default function LocationDetailPage() {
+  const params = useParams<{ id: string }>();
+  const toast = useToast();
+  const [location, setLocation] = useState<RefillPoint | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const loadLocation = useCallback(async () => {
+    if (!params?.id) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await locationService.getById(params.id);
+      setLocation(res.data);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [params?.id]);
+
+  useEffect(() => {
+    void loadLocation();
+  }, [loadLocation]);
+
+  const handleCopyCoords = async () => {
+    if (!location) return;
+    const text = `${location.latitude}, ${location.longitude}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      toast.success("Koordinat disalin", text);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Gagal menyalin koordinat");
+    }
+  };
+
+  const imageUrl = location ? resolveMediaUrl(location.image) : null;
+  const descMeta = stripDemoTag(location?.description);
+  const facilities = Array.isArray(location?.facilities) ? location.facilities : [];
+
+  return (
+    <div className="flex min-h-screen flex-col bg-canvas">
+      <Navbar />
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mb-5">
+          <Link
+            href="/explore"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary transition-colors hover:text-brand"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Kembali ke Direktori
+          </Link>
+        </div>
+
+        {loading ? (
+          <LoadingBlock label="Memuat detail lokasi..." />
+        ) : error || !location ? (
+          <ErrorState
+            title="Lokasi tidak ditemukan"
+            message={
+              error ||
+              "Lokasi ini tidak tersedia atau belum diverifikasi untuk publik."
+            }
+            onRetry={loadLocation}
+            action={
+              <Link href="/explore">
+                <Button variant="primary" size="sm">
+                  Lihat Lokasi Lain
+                </Button>
+              </Link>
+            }
+          />
+        ) : (
+          <div className="grid gap-8 lg:grid-cols-12">
+            {/* Main Column */}
+            <div className="space-y-6 lg:col-span-7">
+              <div className="overflow-hidden rounded-lg border border-border bg-white">
+                {imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={imageUrl}
+                    alt={location.name}
+                    className="h-64 w-full object-cover sm:h-80"
+                  />
+                ) : (
+                  <div className="bg-topo-subtle flex h-56 w-full flex-col items-center justify-center bg-[#eaefe9] p-6 text-center sm:h-64">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full border border-brand-soft-border bg-white text-brand">
+                      <Droplets className="h-6 w-6" />
+                    </div>
+                    <p className="mt-3 text-xs font-medium text-brand/80">
+                      Foto lokasi belum tersedia
+                    </p>
+                  </div>
+                )}
+
+                <div className="p-6">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="brand">
+                      {location.category?.name || "Refill Station"}
+                    </Badge>
+                    {location.is_verified && (
+                      <Badge variant="water">
+                        <CheckCircle2 className="h-3 w-3" />
+                        Terverifikasi
+                      </Badge>
+                    )}
+                    {descMeta.isDemo && (
+                      <Badge variant="amber">Data Demo Pengujian</Badge>
+                    )}
+                  </div>
+
+                  <h1 className="mt-3 font-display text-2xl leading-tight font-semibold tracking-tight text-ink sm:text-3xl">
+                    {location.name}
+                  </h1>
+
+                  <p className="mt-3 flex items-start gap-2 text-sm leading-relaxed text-ink-secondary">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                    <span>{location.address}</span>
+                  </p>
+
+                  {descMeta.clean && (
+                    <div className="mt-5 border-t border-border pt-5">
+                      <h2 className="text-xs font-semibold tracking-wider text-ink-muted uppercase">
+                        Deskripsi
+                      </h2>
+                      <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+                        {descMeta.clean}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="mt-5 border-t border-border pt-5">
+                    <h2 className="text-xs font-semibold tracking-wider text-ink-muted uppercase">
+                      Fasilitas Tersedia
+                    </h2>
+                    {facilities.length > 0 ? (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {facilities.map((facility) => (
+                          <span
+                            key={facility}
+                            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-canvas px-3 py-1.5 text-xs font-medium text-ink"
+                          >
+                            <Check className="h-3.5 w-3.5 text-brand" />
+                            {FACILITY_LABELS[facility] || facility}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-sm text-ink-muted">
+                        Informasi fasilitas belum ditambahkan.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Report Prompt */}
+              <div className="flex flex-col items-start justify-between gap-4 rounded-lg border border-border bg-white p-5 sm:flex-row sm:items-center">
+                <div>
+                  <h2 className="text-sm font-semibold text-ink">
+                    Ada kendala di lokasi ini?
+                  </h2>
+                  <p className="mt-0.5 text-xs text-ink-secondary">
+                    Bantu perbarui informasi bila fasilitas rusak, tutup, atau
+                    air habis.
+                  </p>
+                </div>
+                <Link href={`/reports/create?refill_point_id=${location.id}`}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    leftIcon={<Flag className="h-3.5 w-3.5 text-amber" />}
+                  >
+                    Laporkan Kondisi
+                  </Button>
+                </Link>
+              </div>
+            </div>
+
+            {/* Sidebar Column */}
+            <aside className="space-y-5 lg:col-span-5">
+              <Card>
+                <CardBody className="space-y-4">
+                  <div>
+                    <h2 className="text-xs font-semibold tracking-wider text-ink-muted uppercase">
+                      Jam Operasional
+                    </h2>
+                    <p className="mt-1.5 flex items-center gap-2 text-sm font-semibold text-ink">
+                      <Clock className="h-4 w-4 text-brand" />
+                      {location.operating_hours || "Belum tercantum"}
+                    </p>
+                  </div>
+
+                  <div className="border-t border-border pt-4">
+                    <h2 className="text-xs font-semibold tracking-wider text-ink-muted uppercase">
+                      Koordinat Lokasi
+                    </h2>
+                    <div className="mt-1.5 flex items-center justify-between gap-2 rounded-md border border-border bg-canvas px-3 py-2">
+                      <span className="font-mono text-xs text-ink">
+                        {formatCoordinates(location.latitude, location.longitude, 6)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleCopyCoords}
+                        aria-label="Salin koordinat"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium text-brand hover:bg-brand-soft"
+                      >
+                        {copied ? (
+                          <>
+                            <Check className="h-3 w-3" /> Disalin
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" /> Salin
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-2 border-t border-border pt-4">
+                    <a
+                      href={buildGoogleMapsDirectionsUrl(
+                        location.latitude,
+                        location.longitude
+                      )}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <Button
+                        variant="primary"
+                        className="w-full"
+                        leftIcon={<Navigation className="h-4 w-4" />}
+                      >
+                        Arahkan via Google Maps
+                      </Button>
+                    </a>
+                    <a
+                      href={buildOpenStreetMapUrl(
+                        location.latitude,
+                        location.longitude
+                      )}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                        rightIcon={<ExternalLink className="h-3.5 w-3.5" />}
+                      >
+                        Lihat di OpenStreetMap
+                      </Button>
+                    </a>
+                  </div>
+                </CardBody>
+              </Card>
+
+              <div className="overflow-hidden rounded-lg border border-border bg-white p-2">
+                <RefillMapView
+                  locations={[location]}
+                  selectedId={location.id}
+                  center={[location.latitude, location.longitude]}
+                  zoom={16}
+                  heightClassName="h-64"
+                  fitBounds={false}
+                  showGeolocationButton={true}
+                />
+              </div>
+            </aside>
+          </div>
+        )}
+      </main>
+
+      <Footer />
+    </div>
+  );
+}
