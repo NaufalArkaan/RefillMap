@@ -37,9 +37,11 @@ frontend/
 │   ├── AuthContext.tsx            # State autentikasi Sanctum (sessionStorage)
 │   └── ToastContext.tsx           # Notifikasi toast terpusat
 ├── hooks/
-│   └── useDebounce.ts             # Debounce pencarian real-time
+│   ├── useDebounce.ts             # Debounce pencarian real-time
+│   └── useGeolocation.ts          # Posisi pengguna atas permintaan
 ├── lib/
 │   ├── constants.ts               # Label status/tipe laporan, fasilitas, pusat peta default
+│   ├── geo.ts                     # Validasi & pembulatan koordinat
 │   ├── token.ts                   # Helper penyimpanan token di sessionStorage
 │   └── utils.ts                   # Formatter tanggal, koordinat, URL media, Google Maps/OSM
 ├── services/
@@ -84,7 +86,7 @@ Seluruh halaman peta mengonsumsi dua komponen melalui kontrak `components/map/ty
 - `RefillMapView` (`components/map/RefillMapView.tsx` + `RefillMapCanvas.tsx`)
 - `CoordinatePicker` (`components/map/CoordinatePicker.tsx` + `CoordinatePickerCanvas.tsx`)
 
-Implementasi awal sudah dilengkapi **Leaflet + OpenStreetMap** beserta tombol geolocation opsional, popup menuju `/locations/[id]`, dan fallback ketika tile peta gagal dimuat. Farid dapat mengembangkan clustering, custom marker kategori, atau geocoding Nominatim di dalam `components/map/` tanpa mengubah layout halaman lain.
+Panduan pemakaian, penanganan kegagalan, dan hasil pengujian ada di [MAP_INTEGRATION.md](MAP_INTEGRATION.md).
 
 ### B. Integrasi Backend (Agent 01 Robi & Agent 03 Mail)
 Konfigurasi environment variable pada `frontend/.env.local`:

@@ -1,125 +1,65 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import L from "leaflet";
+import { useEffect } from "react";
+import type { LatLng as LeafletLatLng, Marker as LeafletMarker } from "leaflet";
+import { Marker, useMap, useMapEvents } from "react-leaflet";
 import { DEFAULT_MAP_CENTER } from "@/lib/constants";
-import { cn } from "@/lib/utils";
+import { parseLatLng, roundCoordinate } from "@/lib/geo";
+import { BaseMap } from "./BaseMap";
+import { PICKER_ICON } from "./icons";
+import { MapFallback } from "./MapFallback";
 import type { CoordinatePickerProps } from "./types";
 
-export default function CoordinatePickerCanvas({
-  latitude,
-  longitude,
-  onChange,
-  heightClassName = "h-64",
-  className,
-}: CoordinatePickerProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const markerRef = useRef<L.Marker | null>(null);
-  const onChangeRef = useRef(onChange);
+function PickerMarker({ latitude, longitude, onChange }: CoordinatePickerProps) {
+  const map = useMap();
+  const position = parseLatLng(latitude, longitude);
+  const [lat, lng] = position ?? [null, null];
 
-  useEffect(() => {
-    onChangeRef.current = onChange;
-  }, [onChange]);
-
-  useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
-
-    const initialCenter: [number, number] =
-      latitude !== null &&
-      longitude !== null &&
-      Number.isFinite(latitude) &&
-      Number.isFinite(longitude)
-        ? [latitude, longitude]
-        : DEFAULT_MAP_CENTER;
-
-    const map = L.map(containerRef.current, {
-      center: initialCenter,
-      zoom: 13,
-      scrollWheelZoom: true,
+  const emit = (point: LeafletLatLng) => {
+    // Dragging the world past the antimeridian yields longitudes beyond ±180.
+    const wrapped = point.wrap();
+    onChange({
+      latitude: roundCoordinate(wrapped.lat),
+      longitude: roundCoordinate(wrapped.lng),
     });
+  };
 
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
-      maxZoom: 19,
-    }).addTo(map);
+  useMapEvents({ click: (event) => emit(event.latlng) });
 
-    map.on("click", (event: L.LeafletMouseEvent) => {
-      onChangeRef.current({
-        latitude: Number(event.latlng.lat.toFixed(7)),
-        longitude: Number(event.latlng.lng.toFixed(7)),
-      });
-    });
-
-    mapRef.current = map;
-
-    const timer = window.setTimeout(() => map.invalidateSize(), 200);
-
-    return () => {
-      window.clearTimeout(timer);
-      map.remove();
-      mapRef.current = null;
-      markerRef.current = null;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
+  // Follow manually typed coordinates, but stay still for clicks and drags already in view.
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
+    if (lat === null || lng === null) return;
+    if (!map.getBounds().contains([lat, lng])) map.setView([lat, lng]);
+  }, [map, lat, lng]);
 
-    if (
-      latitude !== null &&
-      longitude !== null &&
-      Number.isFinite(latitude) &&
-      Number.isFinite(longitude) &&
-      Math.abs(latitude) <= 90 &&
-      Math.abs(longitude) <= 180
-    ) {
-      const icon = L.divIcon({
-        className: "",
-        html: `<div class="refillmap-marker-pin is-picker" style="width:28px;height:28px;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
-          </svg>
-        </div>`,
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
-      });
-
-      if (!markerRef.current) {
-        const marker = L.marker([latitude, longitude], {
-          draggable: true,
-          icon,
-        }).addTo(map);
-        marker.on("dragend", () => {
-          const pos = marker.getLatLng();
-          onChangeRef.current({
-            latitude: Number(pos.lat.toFixed(7)),
-            longitude: Number(pos.lng.toFixed(7)),
-          });
-        });
-        markerRef.current = marker;
-      } else {
-        markerRef.current.setLatLng([latitude, longitude]);
-      }
-      map.panTo([latitude, longitude], { animate: true });
-    }
-  }, [latitude, longitude]);
+  if (!position) return null;
 
   return (
-    <div
-      className={cn(
-        "relative w-full overflow-hidden rounded-md border border-border-strong bg-surface-muted",
-        heightClassName,
-        className
+    <Marker
+      position={position}
+      icon={PICKER_ICON}
+      draggable
+      alt="Pin koordinat terpilih"
+      eventHandlers={{
+        dragend: (event) => emit((event.target as LeafletMarker).getLatLng()),
+      }}
+    />
+  );
+}
+
+export default function CoordinatePickerCanvas(props: CoordinatePickerProps) {
+  return (
+    <BaseMap
+      center={parseLatLng(props.latitude, props.longitude) ?? DEFAULT_MAP_CENTER}
+      zoom={14}
+      renderFallback={(retry) => (
+        <MapFallback
+          message="Tile OpenStreetMap gagal dimuat. Anda tetap dapat mengisi latitude dan longitude secara manual."
+          onRetry={retry}
+        />
       )}
     >
-      <div ref={containerRef} className="h-full w-full" />
-      <p className="pointer-events-none absolute bottom-2 left-2 z-400 rounded bg-white/95 px-2 py-1 text-[11px] font-medium text-ink shadow-xs">
-        Klik peta atau geser pin untuk menetapkan koordinat
-      </p>
-    </div>
+      <PickerMarker {...props} />
+    </BaseMap>
   );
 }

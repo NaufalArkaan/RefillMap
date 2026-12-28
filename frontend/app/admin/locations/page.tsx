@@ -24,7 +24,8 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { locationService } from "@/services/location.service";
 import { categoryService } from "@/services/category.service";
 import { ApiError, getErrorMessage } from "@/services/api";
-import { COMMON_FACILITIES, DEFAULT_MAP_CENTER } from "@/lib/constants";
+import { COMMON_FACILITIES } from "@/lib/constants";
+import { parseLatitude, parseLongitude } from "@/lib/geo";
 import { extractFirstValidationError, formatCoordinates } from "@/lib/utils";
 import type { Category, PaginationMeta, RefillPoint } from "@/types";
 
@@ -47,8 +48,8 @@ const EMPTY_FORM: LocationFormState = {
   name: "",
   description: "",
   address: "",
-  latitude: String(DEFAULT_MAP_CENTER[0]),
-  longitude: String(DEFAULT_MAP_CENTER[1]),
+  latitude: "",
+  longitude: "",
   operating_hours: "",
   facilities: [],
   is_active: true,
@@ -181,20 +182,20 @@ export default function AdminLocationsPage() {
     event.preventDefault();
     setFieldErrors({});
 
-    const lat = Number(form.latitude);
-    const lng = Number(form.longitude);
+    const lat = parseLatitude(form.latitude);
+    const lng = parseLongitude(form.longitude);
 
     const clientErrors: Record<string, string[]> = {};
     if (!form.category_id) clientErrors.category_id = ["Kategori wajib dipilih."];
     if (!form.name.trim()) clientErrors.name = ["Nama lokasi wajib diisi."];
     if (!form.address.trim()) clientErrors.address = ["Alamat wajib diisi."];
-    if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
-      clientErrors.latitude = ["Latitude harus di antara -90 dan 90."];
+    if (lat === null) {
+      clientErrors.latitude = ["Pilih titik di peta atau isi latitude antara -90 dan 90."];
     }
-    if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
-      clientErrors.longitude = ["Longitude harus di antara -180 dan 180."];
+    if (lng === null) {
+      clientErrors.longitude = ["Pilih titik di peta atau isi longitude antara -180 dan 180."];
     }
-    if (Object.keys(clientErrors).length > 0) {
+    if (lat === null || lng === null || Object.keys(clientErrors).length > 0) {
       setFieldErrors(clientErrors);
       return;
     }
@@ -576,8 +577,8 @@ export default function AdminLocationsPage() {
           {/* Interactive Map Coordinate Picker */}
           <div className="space-y-3">
             <CoordinatePicker
-              latitude={form.latitude ? Number(form.latitude) : null}
-              longitude={form.longitude ? Number(form.longitude) : null}
+              latitude={parseLatitude(form.latitude)}
+              longitude={parseLongitude(form.longitude)}
               onChange={({ latitude, longitude }) =>
                 setForm((p) => ({
                   ...p,

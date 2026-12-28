@@ -1,23 +1,26 @@
 import type { RefillPoint } from "@/types";
 
 /**
- * Shared contract for RefillMap geospatial components.
- *
- * Handoff note for Agent 04 (Farid — Geospatial Developer):
- * Pages consume `RefillMapView` and `CoordinatePicker` through these props so
- * tile layers, marker clustering, custom icons, geolocation logic, or geocoding
- * can be upgraded inside `components/map/` without modifying page layouts.
+ * Contract between pages and the map components. Pages only use `RefillMapView`
+ * and `CoordinatePicker`; everything else in `components/map/` is internal.
+ * See docs/MAP_INTEGRATION.md.
  */
 export interface RefillMapViewProps {
   locations: RefillPoint[];
   selectedId?: number | null;
   onSelectLocation?: (location: RefillPoint) => void;
+  /** Called when a location's popup closes. */
+  onDeselectLocation?: (location: RefillPoint) => void;
   center?: [number, number];
   zoom?: number;
   heightClassName?: string;
   showGeolocationButton?: boolean;
   fitBounds?: boolean;
   interactive?: boolean;
+  isLoading?: boolean;
+  /** Message shown on the map when the locations request failed. */
+  error?: string | null;
+  onRetry?: () => void;
   className?: string;
 }
 

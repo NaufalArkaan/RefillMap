@@ -41,7 +41,12 @@ export default function HomePage() {
       const [pointsRes, categoriesRes, mapRes] = await Promise.all([
         locationService.list({ page: 1, per_page: 6 }),
         categoryService.list({ page: 1, per_page: 12 }),
-        locationService.list({ page: 1, per_page: 50 }),
+        locationService.list({
+          page: 1,
+          per_page: 50,
+          is_active: true,
+          is_verified: true,
+        }),
       ]);
       setLocations(pointsRes.data);
       setTotalLocations(pointsRes.meta.total);
@@ -71,7 +76,7 @@ export default function HomePage() {
       <main className="flex-1">
         {/* Asymmetric Civic-Editorial Hero */}
         <section className="border-b border-border bg-white">
-          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-12 lg:items-center lg:gap-12 lg:px-8 lg:py-20">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-12 lg:items-center lg:gap-12 lg:px-8 lg:py-20">
             <div className="lg:col-span-7">
               <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-wider text-brand-mid uppercase">
                 <span className="h-1.5 w-1.5 rounded-full bg-brand-mid" aria-hidden="true" />
@@ -327,8 +332,9 @@ export default function HomePage() {
               <RefillMapView
                 locations={mapLocations}
                 heightClassName="h-90 sm:h-105"
-                showGeolocationButton={true}
-                fitBounds={true}
+                isLoading={loading}
+                error={error}
+                onRetry={() => void loadData()}
               />
             </div>
           </div>

@@ -1,288 +1,158 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import L from "leaflet";
-import { LocateFixed, AlertTriangle, MapPin } from "lucide-react";
-import Link from "next/link";
+import { useEffect, useMemo } from "react";
+import { Loader2, LocateFixed, X } from "lucide-react";
+import { useMap } from "react-leaflet";
+import { useGeolocation } from "@/hooks/useGeolocation";
 import { DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM } from "@/lib/constants";
-import { cn } from "@/lib/utils";
+import { parseLatLng, type LatLng } from "@/lib/geo";
+import type { RefillPoint } from "@/types";
+import { BaseMap } from "./BaseMap";
+import { MapFallback } from "./MapFallback";
+import { RefillMapMarker } from "./RefillMapMarker";
+import { UserLocation } from "./UserLocation";
 import type { RefillMapViewProps } from "./types";
 
-function escapeHtml(input: string): string {
-  return input
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+interface PlottedLocation {
+  location: RefillPoint;
+  position: LatLng;
 }
 
-function createPinIcon(isSelected: boolean): L.DivIcon {
-  const size = isSelected ? 34 : 28;
-  return L.divIcon({
-    className: "",
-    html: `<div class="refillmap-marker-pin${isSelected ? " is-selected" : ""}" style="width:${size}px;height:${size}px;">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
-      </svg>
-    </div>`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-    popupAnchor: [0, -size / 2],
-  });
+function FitBounds({ plotted, paused }: { plotted: PlottedLocation[]; paused: boolean }) {
+  const map = useMap();
+
+  // Refit only when the result set changes; selecting or closing a popup must not move the map.
+  useEffect(() => {
+    if (paused || plotted.length === 0) return;
+    map.fitBounds(
+      plotted.map((item) => item.position),
+      { padding: [36, 36], maxZoom: 15 }
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, plotted]);
+
+  return null;
 }
 
 export default function RefillMapCanvas({
   locations,
   selectedId = null,
   onSelectLocation,
+  onDeselectLocation,
   center = DEFAULT_MAP_CENTER,
   zoom = DEFAULT_MAP_ZOOM,
-  heightClassName = "h-105",
   showGeolocationButton = true,
   fitBounds = true,
   interactive = true,
-  className,
+  isLoading = false,
+  error = null,
+  onRetry,
 }: RefillMapViewProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const markersLayerRef = useRef<L.LayerGroup | null>(null);
-  const userLayerRef = useRef<L.LayerGroup | null>(null);
-  const markersMapRef = useRef<Map<number, L.Marker>>(new Map());
-  const tileErrorCountRef = useRef(0);
+  const { position, locating, error: geoError, locate, dismissError } = useGeolocation();
 
-  const [tileFailed, setTileFailed] = useState(false);
-  const [locating, setLocating] = useState(false);
-  const [geoMessage, setGeoMessage] = useState<string | null>(null);
+  const plotted = useMemo(
+    () =>
+      locations.flatMap((location): PlottedLocation[] => {
+        const coords = parseLatLng(location.latitude, location.longitude);
+        return coords ? [{ location, position: coords }] : [];
+      }),
+    [locations]
+  );
+  const invalidCount = locations.length - plotted.length;
+  const selectionVisible = plotted.some((item) => item.location.id === selectedId);
 
-  // Initialize Leaflet map once
-  useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
-
-    const map = L.map(containerRef.current, {
-      center,
-      zoom,
-      zoomControl: true,
-      scrollWheelZoom: interactive,
-      dragging: interactive,
-      doubleClickZoom: interactive,
-      touchZoom: interactive,
-    });
-
-    const tileLayer = L.tileLayer(
-      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-      {
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors',
-        maxZoom: 19,
-      }
-    );
-
-    tileLayer.on("tileerror", () => {
-      tileErrorCountRef.current += 1;
-      if (tileErrorCountRef.current >= 4) {
-        setTileFailed(true);
-      }
-    });
-
-    tileLayer.on("tileload", () => {
-      tileErrorCountRef.current = 0;
-      setTileFailed(false);
-    });
-
-    const markersMap = markersMapRef.current;
-
-    tileLayer.addTo(map);
-    markersLayerRef.current = L.layerGroup().addTo(map);
-    userLayerRef.current = L.layerGroup().addTo(map);
-    mapRef.current = map;
-
-    return () => {
-      map.remove();
-      mapRef.current = null;
-      markersLayerRef.current = null;
-      userLayerRef.current = null;
-      markersMap.clear();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Keep map size accurate on container layout shifts
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const timer = window.setTimeout(() => map.invalidateSize(), 180);
-    return () => window.clearTimeout(timer);
-  }, [heightClassName]);
-
-  // Update markers whenever locations or selectedId change
-  useEffect(() => {
-    const map = mapRef.current;
-    const layer = markersLayerRef.current;
-    if (!map || !layer) return;
-
-    layer.clearLayers();
-    markersMapRef.current.clear();
-
-    const validCoords: Array<[number, number]> = [];
-
-    locations.forEach((loc) => {
-      const lat = Number(loc.latitude);
-      const lng = Number(loc.longitude);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-
-      validCoords.push([lat, lng]);
-      const isSelected = loc.id === selectedId;
-      const marker = L.marker([lat, lng], {
-        icon: createPinIcon(isSelected),
-        title: loc.name,
-      });
-
-      const categoryLabel = escapeHtml(loc.category?.name || "Refill Station");
-      const nameLabel = escapeHtml(loc.name);
-      const addressLabel = escapeHtml(loc.address);
-      const hoursLabel = escapeHtml(loc.operating_hours || "Jam belum tercantum");
-
-      const popupHtml = `
-        <div style="padding:12px 14px; font-family: inherit;">
-          <div style="font-size:10px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; color:#2d6a4f;">${categoryLabel}</div>
-          <div style="margin-top:3px; font-size:14px; font-weight:600; color:#1c1f1d; line-height:1.3;">${nameLabel}</div>
-          <div style="margin-top:6px; font-size:12px; color:#4f5652; line-height:1.4;">${addressLabel}</div>
-          <div style="margin-top:6px; font-size:11px; color:#6c736e;">Jam: ${hoursLabel}</div>
-          <a href="/locations/${loc.id}" style="display:inline-flex; align-items:center; gap:4px; margin-top:10px; padding:5px 10px; background:#1b4332; color:#ffffff; border-radius:5px; font-size:11px; font-weight:600; text-decoration:none;">
-            Lihat Detail →
-          </a>
-        </div>
-      `;
-
-      marker.bindPopup(popupHtml);
-      marker.on("click", () => {
-        onSelectLocation?.(loc);
-      });
-
-      marker.addTo(layer);
-      markersMapRef.current.set(loc.id, marker);
-    });
-
-    if (selectedId && markersMapRef.current.has(selectedId)) {
-      const targetMarker = markersMapRef.current.get(selectedId);
-      if (targetMarker) {
-        map.panTo(targetMarker.getLatLng(), { animate: true });
-        targetMarker.openPopup();
-      }
-    } else if (fitBounds && validCoords.length > 1) {
-      map.fitBounds(L.latLngBounds(validCoords), { padding: [36, 36], maxZoom: 15 });
-    } else if (validCoords.length === 1) {
-      map.setView(validCoords[0], Math.max(zoom, 15));
-    }
-  }, [locations, selectedId, onSelectLocation, fitBounds, zoom]);
-
-  const handleLocateMe = () => {
-    if (!navigator.geolocation) {
-      setGeoMessage("Peramban Anda tidak mendukung fitur lokasi.");
-      return;
-    }
-
-    setLocating(true);
-    setGeoMessage(null);
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const { latitude, longitude } = position.coords;
-        const map = mapRef.current;
-        const userLayer = userLayerRef.current;
-        if (map && userLayer) {
-          userLayer.clearLayers();
-          L.marker([latitude, longitude], {
-            icon: L.divIcon({
-              className: "",
-              html: `<div class="refillmap-user-dot" title="Posisi Anda"></div>`,
-              iconSize: [16, 16],
-              iconAnchor: [8, 8],
-            }),
-          })
-            .bindPopup(
-              `<div style="padding:10px 12px;font-size:12px;font-weight:600;color:#1d5b79;">Posisi Anda saat ini</div>`
-            )
-            .addTo(userLayer);
-
-          map.setView([latitude, longitude], 15, { animate: true });
-        }
-        setLocating(false);
-      },
-      () => {
-        setGeoMessage(
-          "Izin lokasi ditolak atau tidak tersedia. Anda tetap dapat menelusuri peta secara manual."
-        );
-        setLocating(false);
-      },
-      { timeout: 8000 }
-    );
-  };
+  let status: string | null = null;
+  if (isLoading) status = "Memuat lokasi...";
+  else if (error) status = error;
+  else if (locations.length === 0) status = "Tidak ada lokasi untuk ditampilkan.";
+  else if (invalidCount > 0)
+    status = `${invalidCount} lokasi tidak tampil karena koordinatnya tidak valid.`;
 
   return (
-    <div
-      className={cn(
-        "relative w-full overflow-hidden rounded-lg border border-border bg-[#ebe8e0]",
-        heightClassName,
-        className
+    <>
+      <BaseMap
+        center={parseLatLng(center[0], center[1]) ?? DEFAULT_MAP_CENTER}
+        zoom={zoom}
+        interactive={interactive}
+        renderFallback={(retry) => (
+          <MapFallback
+            message="Tile OpenStreetMap gagal dimuat. Periksa koneksi internet Anda, lalu coba lagi. Data lokasi tetap dapat dibuka."
+            // A single-location map already sits on that location's own page.
+            locations={locations.length > 1 ? locations : []}
+            onRetry={retry}
+          />
+        )}
+      >
+        {fitBounds && <FitBounds plotted={plotted} paused={selectionVisible} />}
+        {plotted.map((item) => (
+          <RefillMapMarker
+            key={item.location.id}
+            location={item.location}
+            position={item.position}
+            selected={item.location.id === selectedId}
+            onSelect={onSelectLocation}
+            onDeselect={onDeselectLocation}
+          />
+        ))}
+        {position && <UserLocation position={position} />}
+      </BaseMap>
+
+      {status && (
+        <div
+          role="status"
+          className="absolute top-3 left-3 z-400 flex max-w-[calc(100%-5rem)] items-center gap-2 rounded-md border border-border-strong bg-white px-2.5 py-2 text-xs text-ink shadow-sm sm:max-w-xs"
+        >
+          {isLoading && (
+            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-brand" aria-hidden="true" />
+          )}
+          <span>{status}</span>
+          {!isLoading && error && onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="shrink-0 cursor-pointer font-semibold text-brand underline"
+            >
+              Coba Lagi
+            </button>
+          )}
+        </div>
       )}
-    >
-      <div
-        ref={containerRef}
-        className="h-full w-full"
-        aria-label="Peta interaktif lokasi isi ulang air minum"
-      />
 
       {showGeolocationButton && interactive && (
         <button
           type="button"
-          onClick={handleLocateMe}
+          onClick={locate}
           disabled={locating}
-          title="Pusatkan ke lokasi saya"
           aria-label="Pusatkan ke lokasi saya"
-          className="absolute top-3 right-3 z-400 inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border-strong bg-white px-2.5 py-2 text-xs font-medium text-ink shadow-sm transition-colors hover:bg-surface-muted disabled:opacity-60"
+          className="absolute top-3 right-3 z-400 inline-flex h-10 min-w-10 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-border-strong bg-white px-2.5 text-xs font-medium text-ink shadow-sm transition-colors hover:bg-surface-muted disabled:opacity-60"
         >
-          <LocateFixed className={cn("h-4 w-4 text-brand", locating && "animate-pulse")} />
-          <span className="hidden sm:inline">Lokasi Saya</span>
+          {locating ? (
+            <Loader2 className="h-4 w-4 animate-spin text-brand" aria-hidden="true" />
+          ) : (
+            <LocateFixed className="h-4 w-4 text-brand" aria-hidden="true" />
+          )}
+          <span className="hidden sm:inline">
+            {locating ? "Mencari..." : "Lokasi Saya"}
+          </span>
         </button>
       )}
 
-      {geoMessage && (
+      {geoError && (
         <div
-          role="status"
-          className="absolute bottom-8 left-3 right-3 z-400 max-w-sm rounded-md border border-amber-border bg-white/95 px-3 py-2 text-xs text-ink shadow-sm"
+          role="alert"
+          className="absolute right-16 bottom-7 left-3 z-400 flex max-w-sm items-start gap-2 rounded-md border border-amber-border bg-white px-3 py-2 text-xs leading-relaxed text-ink shadow-sm"
         >
-          {geoMessage}
+          <span className="flex-1">{geoError}</span>
+          <button
+            type="button"
+            onClick={dismissError}
+            aria-label="Tutup pesan lokasi"
+            className="-m-1 cursor-pointer rounded p-1 text-ink-muted hover:text-ink"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
-
-      {tileFailed && (
-        <div className="absolute inset-0 z-450 flex flex-col items-center justify-center bg-canvas/95 p-6 text-center">
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-amber-soft text-amber">
-            <AlertTriangle className="h-5 w-5" />
-          </div>
-          <p className="font-display text-base font-semibold text-ink">
-            Peta OpenStreetMap tidak dapat dimuat
-          </p>
-          <p className="mt-1 max-w-sm text-xs leading-relaxed text-ink-secondary">
-            Periksa koneksi internet Anda. Daftar lokasi isi ulang tetap dapat
-            diakses melalui tampilan direktori.
-          </p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {locations.slice(0, 3).map((loc) => (
-              <Link
-                key={loc.id}
-                href={`/locations/${loc.id}`}
-                className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2.5 py-1.5 text-xs font-medium text-brand hover:border-brand"
-              >
-                <MapPin className="h-3 w-3" />
-                {loc.name}
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
+    </>
   );
 }

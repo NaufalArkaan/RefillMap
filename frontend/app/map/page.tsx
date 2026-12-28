@@ -44,6 +44,9 @@ export default function MapPage() {
           {
             search: debouncedSearch.trim() || undefined,
             category_id: categoryId || undefined,
+            // The API returns every status to admins; this page is the public map.
+            is_active: true,
+            is_verified: true,
           },
           signal
         );
@@ -52,7 +55,8 @@ export default function MapPage() {
         if (err instanceof DOMException && err.name === "AbortError") return;
         setError(getErrorMessage(err));
       } finally {
-        setLoading(false);
+        // An aborted request must not end the loading state of its replacement.
+        if (!signal?.aborted) setLoading(false);
       }
     },
     [debouncedSearch, categoryId]
@@ -105,12 +109,12 @@ export default function MapPage() {
         {/* Left Directory Rail */}
         <aside
           className={cn(
-            "flex min-h-0 w-full flex-col border-r border-border bg-white lg:w-92.5 lg:shrink-0",
-            mobileView === "map" ? "hidden lg:flex" : "flex flex-1 lg:flex-none"
+            "flex min-h-0 w-full flex-col border-border bg-white lg:w-92.5 lg:flex-none lg:border-r",
+            mobileView === "map" ? "shrink-0" : "flex-1"
           )}
         >
-          <div className="space-y-3 border-b border-border p-4">
-            <div>
+          <div className="grid grid-cols-2 gap-2 border-b border-border p-3 lg:grid-cols-1 lg:gap-3 lg:p-4">
+            <div className="hidden lg:block">
               <h1 className="font-display text-xl font-semibold text-ink">
                 Peta Refill Station
               </h1>
@@ -151,7 +155,12 @@ export default function MapPage() {
             </Select>
           </div>
 
-          <div className="thin-scroll flex-1 overflow-y-auto p-3">
+          <div
+            className={cn(
+              "thin-scroll flex-1 overflow-y-auto p-3",
+              mobileView === "map" && "hidden lg:block"
+            )}
+          >
             {loading ? (
               <div className="space-y-2.5">
                 {Array.from({ length: 5 }).map((_, i) => (
@@ -245,9 +254,13 @@ export default function MapPage() {
             locations={locations}
             selectedId={selectedId}
             onSelectLocation={(loc) => setSelectedId(loc.id)}
-            heightClassName="h-full min-h-105"
-            showGeolocationButton={true}
-            fitBounds={selectedId === null}
+            onDeselectLocation={(loc) =>
+              setSelectedId((current) => (current === loc.id ? null : current))
+            }
+            heightClassName="h-full"
+            isLoading={loading}
+            error={error}
+            onRetry={() => void loadLocations()}
           />
         </section>
       </div>
