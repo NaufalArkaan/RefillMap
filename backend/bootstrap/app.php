@@ -67,9 +67,14 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
+            $message = trim($e->getMessage());
+            $genericMessages = ['', 'This action is unauthorized.', 'Access Denied.'];
+
             return response()->json([
                 'success' => false,
-                'message' => 'Anda tidak memiliki akses',
+                'message' => in_array($message, $genericMessages, true)
+                    ? 'Anda tidak memiliki akses'
+                    : $message,
             ], 403);
         });
 
@@ -92,7 +97,7 @@ return Application::configure(basePath: dirname(__DIR__))
             return response()->json([
                 'success' => false,
                 'message' => 'Metode HTTP tidak diizinkan',
-            ], 405);
+            ], 405, $e->getHeaders());
         });
 
         $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
@@ -107,16 +112,26 @@ return Application::configure(basePath: dirname(__DIR__))
                 403 => 'Anda tidak memiliki akses',
                 404 => 'Data tidak ditemukan',
                 409 => 'Terjadi konflik data',
+                413 => 'Ukuran payload terlalu besar',
                 422 => 'Validasi gagal',
                 429 => 'Terlalu banyak permintaan, coba lagi nanti',
             ];
 
+            $rawMessage = trim($e->getMessage());
+            $frameworkDefaults = [
+                '',
+                'Too Many Attempts.',
+                'The POST data is too large.',
+            ];
+
+            $message = in_array($rawMessage, $frameworkDefaults, true)
+                ? ($defaultMessages[$status] ?? 'Terjadi kesalahan pada permintaan')
+                : $rawMessage;
+
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage() !== ''
-                    ? $e->getMessage()
-                    : ($defaultMessages[$status] ?? 'Terjadi kesalahan pada permintaan'),
-            ], $status);
+                'message' => $message,
+            ], $status, $e->getHeaders());
         });
 
         $exceptions->render(function (Throwable $e, Request $request) {

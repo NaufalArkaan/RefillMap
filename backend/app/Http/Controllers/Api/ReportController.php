@@ -118,19 +118,27 @@ class ReportController extends Controller
             $photoPath = $request->file('photo')->store('reports', 'public');
         }
 
-        $report = DB::transaction(function () use ($user, $validated, $photoPath): Report {
-            $created = Report::query()->create([
-                'user_id' => $user->id,
-                'refill_point_id' => (int) $validated['refill_point_id'],
-                'report_type' => $validated['report_type'],
-                'description' => $validated['description'],
-                'photo' => $photoPath,
-                'status' => Report::STATUS_PENDING,
-                'admin_note' => null,
-            ]);
+        try {
+            $report = DB::transaction(function () use ($user, $validated, $photoPath): Report {
+                $created = Report::query()->create([
+                    'user_id' => $user->id,
+                    'refill_point_id' => (int) $validated['refill_point_id'],
+                    'report_type' => $validated['report_type'],
+                    'description' => $validated['description'],
+                    'photo' => $photoPath,
+                    'status' => Report::STATUS_PENDING,
+                    'admin_note' => null,
+                ]);
 
-            return $created->load(['user', 'refillPoint']);
-        });
+                return $created->load(['user', 'refillPoint']);
+            });
+        } catch (\Throwable $e) {
+            if ($photoPath !== null && Storage::disk('public')->exists($photoPath)) {
+                Storage::disk('public')->delete($photoPath);
+            }
+
+            throw $e;
+        }
 
         return $this->successResponse(
             (new ReportResource($report))->resolve(),
@@ -144,20 +152,9 @@ class ReportController extends Controller
      */
     public function update(Request $request, int $id): JsonResponse
     {
-        /** @var User $user */
-        $user = $request->user();
         $report = Report::query()->findOrFail($id);
 
-        if ((int) $report->user_id !== (int) $user->id) {
-            Gate::authorize('update', $report);
-        }
-
-        if (! $user->can('update', $report)) {
-            return $this->errorResponse(
-                'Laporan hanya dapat diubah selama masih berstatus pending',
-                403
-            );
-        }
+        Gate::authorize('update', $report);
 
         /** @var UpdateReportRequest $formRequest */
         $formRequest = app(UpdateReportRequest::class);
@@ -165,33 +162,45 @@ class ReportController extends Controller
 
         $oldPhoto = $report->photo;
         $newUploadedPhoto = null;
+        $shouldRemovePhoto = (bool) ($validated['remove_photo'] ?? false);
 
         if ($request->hasFile('photo')) {
             $newUploadedPhoto = $request->file('photo')->store('reports', 'public');
         }
 
-        $report = DB::transaction(function () use ($report, $validated, $newUploadedPhoto): Report {
-            $payload = [
-                'refill_point_id' => array_key_exists('refill_point_id', $validated)
-                    ? (int) $validated['refill_point_id']
-                    : $report->refill_point_id,
-                'report_type' => $validated['report_type'],
-                'description' => $validated['description'],
-            ];
+        try {
+            $report = DB::transaction(function () use ($report, $validated, $newUploadedPhoto, $shouldRemovePhoto): Report {
+                $payload = [
+                    'refill_point_id' => array_key_exists('refill_point_id', $validated)
+                        ? (int) $validated['refill_point_id']
+                        : $report->refill_point_id,
+                    'report_type' => $validated['report_type'],
+                    'description' => $validated['description'],
+                ];
 
-            if ($newUploadedPhoto !== null) {
-                $payload['photo'] = $newUploadedPhoto;
+                if ($newUploadedPhoto !== null) {
+                    $payload['photo'] = $newUploadedPhoto;
+                } elseif ($shouldRemovePhoto) {
+                    $payload['photo'] = null;
+                }
+
+                $report->update($payload);
+
+                return $report->fresh(['user', 'refillPoint']);
+            });
+        } catch (\Throwable $e) {
+            if ($newUploadedPhoto !== null && Storage::disk('public')->exists($newUploadedPhoto)) {
+                Storage::disk('public')->delete($newUploadedPhoto);
             }
 
-            $report->update($payload);
-
-            return $report->fresh(['user', 'refillPoint']);
-        });
+            throw $e;
+        }
 
         if (
-            $newUploadedPhoto !== null
+            ($newUploadedPhoto !== null || $shouldRemovePhoto)
             && $oldPhoto !== null
             && str_starts_with($oldPhoto, 'reports/')
+            && ! str_contains($oldPhoto, '..')
             && Storage::disk('public')->exists($oldPhoto)
         ) {
             Storage::disk('public')->delete($oldPhoto);
@@ -208,20 +217,9 @@ class ReportController extends Controller
      */
     public function destroy(Request $request, int $id): JsonResponse
     {
-        /** @var User $user */
-        $user = $request->user();
         $report = Report::query()->findOrFail($id);
 
-        if ((int) $report->user_id !== (int) $user->id) {
-            Gate::authorize('delete', $report);
-        }
-
-        if (! $user->can('delete', $report)) {
-            return $this->errorResponse(
-                'Laporan hanya dapat dihapus selama masih berstatus pending',
-                403
-            );
-        }
+        Gate::authorize('delete', $report);
 
         $photoToDelete = $report->photo;
 

@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 // Public Authentication Endpoints
-Route::middleware('throttle:60,1')->group(function (): void {
+Route::middleware('throttle:20,1')->group(function (): void {
     Route::post('/register', [AuthController::class, 'register'])
         ->name('api.auth.register');
     Route::post('/login', [AuthController::class, 'login'])
@@ -30,20 +30,22 @@ Route::middleware('throttle:60,1')->group(function (): void {
 });
 
 // Public Core Directory Endpoints
-Route::get('/refill-points', [RefillPointController::class, 'index'])
-    ->name('api.refill-points.index');
-Route::get('/refill-points/{id}', [RefillPointController::class, 'show'])
-    ->whereNumber('id')
-    ->name('api.refill-points.show');
+Route::middleware('throttle:120,1')->group(function (): void {
+    Route::get('/refill-points', [RefillPointController::class, 'index'])
+        ->name('api.refill-points.index');
+    Route::get('/refill-points/{id}', [RefillPointController::class, 'show'])
+        ->whereNumber('id')
+        ->name('api.refill-points.show');
 
-Route::get('/categories', [CategoryController::class, 'index'])
-    ->name('api.categories.index');
-Route::get('/categories/{id}', [CategoryController::class, 'show'])
-    ->whereNumber('id')
-    ->name('api.categories.show');
+    Route::get('/categories', [CategoryController::class, 'index'])
+        ->name('api.categories.index');
+    Route::get('/categories/{id}', [CategoryController::class, 'show'])
+        ->whereNumber('id')
+        ->name('api.categories.show');
+});
 
 // Protected Authenticated Endpoints (Sanctum Personal Access Token)
-Route::middleware('auth:sanctum')->group(function (): void {
+Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('api.auth.logout');
     Route::get('/user', [AuthController::class, 'me'])
@@ -65,7 +67,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
 });
 
 // Protected Admin Management Endpoints (Sanctum + Admin Role)
-Route::middleware(['auth:sanctum', 'admin'])->group(function (): void {
+Route::middleware(['auth:sanctum', 'admin', 'throttle:120,1'])->group(function (): void {
     Route::post('/refill-points', [RefillPointController::class, 'store'])
         ->name('api.refill-points.store');
     Route::put('/refill-points/{id}', [RefillPointController::class, 'update'])

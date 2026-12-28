@@ -16,16 +16,45 @@ class StoreRefillPointRequest extends FormRequest
     }
 
     /**
+     * Normalize multipart/form-data boolean strings and JSON-encoded facilities before validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        $normalized = [];
+
+        foreach (['is_active', 'is_verified'] as $field) {
+            if ($this->has($field) && is_string($this->input($field))) {
+                $parsed = filter_var($this->input($field), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+                if ($parsed !== null) {
+                    $normalized[$field] = $parsed;
+                }
+            }
+        }
+
+        if ($this->has('facilities') && is_string($this->input('facilities'))) {
+            $trimmed = trim($this->input('facilities'));
+            if ($trimmed === '') {
+                $normalized['facilities'] = [];
+            } else {
+                $decoded = json_decode($trimmed, true);
+                if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                    $normalized['facilities'] = $decoded;
+                }
+            }
+        }
+
+        if ($normalized !== []) {
+            $this->merge($normalized);
+        }
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
-        $imageRules = $this->hasFile('image')
-            ? ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']
-            : ['nullable', 'string', 'max:255'];
-
         return [
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'name' => ['required', 'string', 'max:150'],
@@ -36,7 +65,7 @@ class StoreRefillPointRequest extends FormRequest
             'operating_hours' => ['nullable', 'string', 'max:150'],
             'facilities' => ['nullable', 'array'],
             'facilities.*' => ['string', 'max:100'],
-            'image' => $imageRules,
+            'image' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'is_active' => ['sometimes', 'boolean'],
             'is_verified' => ['sometimes', 'boolean'],
         ];
@@ -66,6 +95,7 @@ class StoreRefillPointRequest extends FormRequest
             'facilities.array' => 'Fasilitas harus berupa daftar (array)',
             'facilities.*.string' => 'Setiap item fasilitas harus berupa teks',
             'facilities.*.max' => 'Setiap item fasilitas maksimal 100 karakter',
+            'image.file' => 'File gambar harus berupa file unggahan yang valid',
             'image.image' => 'File gambar harus berupa gambar yang valid',
             'image.mimes' => 'Format gambar harus jpg, jpeg, png, atau webp',
             'image.max' => 'Ukuran gambar maksimal 2 MB',

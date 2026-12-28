@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Report;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class ReportPolicy
 {
@@ -36,17 +37,33 @@ class ReportPolicy
     /**
      * Determine whether the user owns the report and it is still pending so it can be edited.
      */
-    public function update(User $user, Report $report): bool
+    public function update(User $user, Report $report): Response
     {
-        return (int) $report->user_id === (int) $user->id && $report->isPending();
+        if ((int) $report->user_id !== (int) $user->id) {
+            return Response::deny('Anda tidak memiliki akses');
+        }
+
+        if (! $report->isPending()) {
+            return Response::deny('Laporan hanya dapat diubah selama masih berstatus pending');
+        }
+
+        return Response::allow();
     }
 
     /**
      * Determine whether the user owns the report and it is still pending so it can be deleted.
      */
-    public function delete(User $user, Report $report): bool
+    public function delete(User $user, Report $report): Response
     {
-        return (int) $report->user_id === (int) $user->id && $report->isPending();
+        if ((int) $report->user_id !== (int) $user->id) {
+            return Response::deny('Anda tidak memiliki akses');
+        }
+
+        if (! $report->isPending()) {
+            return Response::deny('Laporan hanya dapat dihapus selama masih berstatus pending');
+        }
+
+        return Response::allow();
     }
 
     /**

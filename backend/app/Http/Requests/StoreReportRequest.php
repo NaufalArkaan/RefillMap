@@ -24,8 +24,17 @@ class StoreReportRequest extends FormRequest
      */
     public function rules(): array
     {
+        $isAdmin = $this->user()?->isAdmin() ?? false;
+        $refillPointExists = Rule::exists('refill_points', 'id');
+
+        if (! $isAdmin) {
+            $refillPointExists = $refillPointExists
+                ->where('is_active', true)
+                ->where('is_verified', true);
+        }
+
         return [
-            'refill_point_id' => ['required', 'integer', 'exists:refill_points,id'],
+            'refill_point_id' => ['required', 'integer', $refillPointExists],
             'report_type' => ['required', 'string', Rule::in(Report::TYPES)],
             'description' => ['required', 'string', 'max:5000'],
             'photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],

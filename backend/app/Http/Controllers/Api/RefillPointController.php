@@ -92,34 +92,42 @@ class RefillPointController extends Controller
     public function store(StoreRefillPointRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $imagePath = $validated['image'] ?? null;
+        $imagePath = null;
 
         if ($request->hasFile('image')) {
             $imagePath = $request->file('image')->store('refill-points', 'public');
         }
 
-        $refillPoint = DB::transaction(function () use ($validated, $imagePath): RefillPoint {
-            $point = RefillPoint::query()->create([
-                'category_id' => (int) $validated['category_id'],
-                'name' => $validated['name'],
-                'slug' => RefillPoint::generateUniqueSlug($validated['name']),
-                'description' => $validated['description'] ?? null,
-                'address' => $validated['address'],
-                'latitude' => (float) $validated['latitude'],
-                'longitude' => (float) $validated['longitude'],
-                'operating_hours' => $validated['operating_hours'] ?? null,
-                'facilities' => $validated['facilities'] ?? null,
-                'image' => $imagePath,
-                'is_active' => array_key_exists('is_active', $validated)
-                    ? (bool) $validated['is_active']
-                    : true,
-                'is_verified' => array_key_exists('is_verified', $validated)
-                    ? (bool) $validated['is_verified']
-                    : false,
-            ]);
+        try {
+            $refillPoint = DB::transaction(function () use ($validated, $imagePath): RefillPoint {
+                $point = RefillPoint::query()->create([
+                    'category_id' => (int) $validated['category_id'],
+                    'name' => $validated['name'],
+                    'slug' => RefillPoint::generateUniqueSlug($validated['name']),
+                    'description' => $validated['description'] ?? null,
+                    'address' => $validated['address'],
+                    'latitude' => (float) $validated['latitude'],
+                    'longitude' => (float) $validated['longitude'],
+                    'operating_hours' => $validated['operating_hours'] ?? null,
+                    'facilities' => $validated['facilities'] ?? null,
+                    'image' => $imagePath,
+                    'is_active' => array_key_exists('is_active', $validated)
+                        ? (bool) $validated['is_active']
+                        : true,
+                    'is_verified' => array_key_exists('is_verified', $validated)
+                        ? (bool) $validated['is_verified']
+                        : false,
+                ]);
 
-            return $point->load('category');
-        });
+                return $point->load('category');
+            });
+        } catch (\Throwable $e) {
+            if ($imagePath !== null && Storage::disk('public')->exists($imagePath)) {
+                Storage::disk('public')->delete($imagePath);
+            }
+
+            throw $e;
+        }
 
         return $this->successResponse(
             (new RefillPointResource($refillPoint))->resolve(),
@@ -131,61 +139,76 @@ class RefillPointController extends Controller
     /**
      * Update an existing refill point (admin only).
      */
-    public function update(UpdateRefillPointRequest $request, int $id): JsonResponse
+    public function update(Request $request, int $id): JsonResponse
     {
         $refillPoint = RefillPoint::query()->findOrFail($id);
-        $validated = $request->validated();
+
+        /** @var UpdateRefillPointRequest $formRequest */
+        $formRequest = app(UpdateRefillPointRequest::class);
+        $validated = $formRequest->validated();
+
         $oldImage = $refillPoint->image;
         $newUploadedImage = null;
+        $shouldRemoveImage = (bool) ($validated['remove_image'] ?? false)
+            || (array_key_exists('image', $validated) && $validated['image'] === null && ! $request->hasFile('image'));
 
         if ($request->hasFile('image')) {
             $newUploadedImage = $request->file('image')->store('refill-points', 'public');
         }
 
-        $refillPoint = DB::transaction(function () use ($refillPoint, $validated, $newUploadedImage): RefillPoint {
-            $slug = $refillPoint->name !== $validated['name']
-                ? RefillPoint::generateUniqueSlug($validated['name'], $refillPoint->id)
-                : $refillPoint->slug;
+        try {
+            $refillPoint = DB::transaction(function () use ($refillPoint, $validated, $newUploadedImage, $shouldRemoveImage): RefillPoint {
+                $slug = $refillPoint->name !== $validated['name']
+                    ? RefillPoint::generateUniqueSlug($validated['name'], $refillPoint->id)
+                    : $refillPoint->slug;
 
-            $payload = [
-                'category_id' => (int) $validated['category_id'],
-                'name' => $validated['name'],
-                'slug' => $slug,
-                'description' => array_key_exists('description', $validated)
-                    ? $validated['description']
-                    : $refillPoint->description,
-                'address' => $validated['address'],
-                'latitude' => (float) $validated['latitude'],
-                'longitude' => (float) $validated['longitude'],
-                'operating_hours' => array_key_exists('operating_hours', $validated)
-                    ? $validated['operating_hours']
-                    : $refillPoint->operating_hours,
-                'facilities' => array_key_exists('facilities', $validated)
-                    ? $validated['facilities']
-                    : $refillPoint->facilities,
-                'is_active' => array_key_exists('is_active', $validated)
-                    ? (bool) $validated['is_active']
-                    : $refillPoint->is_active,
-                'is_verified' => array_key_exists('is_verified', $validated)
-                    ? (bool) $validated['is_verified']
-                    : $refillPoint->is_verified,
-            ];
+                $payload = [
+                    'category_id' => (int) $validated['category_id'],
+                    'name' => $validated['name'],
+                    'slug' => $slug,
+                    'description' => array_key_exists('description', $validated)
+                        ? $validated['description']
+                        : $refillPoint->description,
+                    'address' => $validated['address'],
+                    'latitude' => (float) $validated['latitude'],
+                    'longitude' => (float) $validated['longitude'],
+                    'operating_hours' => array_key_exists('operating_hours', $validated)
+                        ? $validated['operating_hours']
+                        : $refillPoint->operating_hours,
+                    'facilities' => array_key_exists('facilities', $validated)
+                        ? $validated['facilities']
+                        : $refillPoint->facilities,
+                    'is_active' => array_key_exists('is_active', $validated)
+                        ? (bool) $validated['is_active']
+                        : $refillPoint->is_active,
+                    'is_verified' => array_key_exists('is_verified', $validated)
+                        ? (bool) $validated['is_verified']
+                        : $refillPoint->is_verified,
+                ];
 
-            if ($newUploadedImage !== null) {
-                $payload['image'] = $newUploadedImage;
-            } elseif (array_key_exists('image', $validated)) {
-                $payload['image'] = $validated['image'];
+                if ($newUploadedImage !== null) {
+                    $payload['image'] = $newUploadedImage;
+                } elseif ($shouldRemoveImage) {
+                    $payload['image'] = null;
+                }
+
+                $refillPoint->update($payload);
+
+                return $refillPoint->fresh(['category']);
+            });
+        } catch (\Throwable $e) {
+            if ($newUploadedImage !== null && Storage::disk('public')->exists($newUploadedImage)) {
+                Storage::disk('public')->delete($newUploadedImage);
             }
 
-            $refillPoint->update($payload);
-
-            return $refillPoint->fresh(['category']);
-        });
+            throw $e;
+        }
 
         if (
-            $newUploadedImage !== null
+            ($newUploadedImage !== null || $shouldRemoveImage)
             && $oldImage !== null
             && str_starts_with($oldImage, 'refill-points/')
+            && ! str_contains($oldImage, '..')
             && Storage::disk('public')->exists($oldImage)
         ) {
             Storage::disk('public')->delete($oldImage);

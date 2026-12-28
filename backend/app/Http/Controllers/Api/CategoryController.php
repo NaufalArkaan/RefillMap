@@ -103,10 +103,13 @@ class CategoryController extends Controller
     /**
      * Update an existing category (admin only).
      */
-    public function update(UpdateCategoryRequest $request, int $id): JsonResponse
+    public function update(Request $request, int $id): JsonResponse
     {
         $category = Category::query()->findOrFail($id);
-        $validated = $request->validated();
+
+        /** @var UpdateCategoryRequest $formRequest */
+        $formRequest = app(UpdateCategoryRequest::class);
+        $validated = $formRequest->validated();
 
         $category = DB::transaction(function () use ($category, $validated): Category {
             $slug = $category->name !== $validated['name']

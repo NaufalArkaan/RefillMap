@@ -18,17 +18,40 @@ class UpdateReportRequest extends FormRequest
     }
 
     /**
+     * Normalize multipart/form-data boolean strings before validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('remove_photo') && is_string($this->input('remove_photo'))) {
+            $parsed = filter_var($this->input('remove_photo'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($parsed !== null) {
+                $this->merge(['remove_photo' => $parsed]);
+            }
+        }
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
+        $isAdmin = $this->user()?->isAdmin() ?? false;
+        $refillPointExists = Rule::exists('refill_points', 'id');
+
+        if (! $isAdmin) {
+            $refillPointExists = $refillPointExists
+                ->where('is_active', true)
+                ->where('is_verified', true);
+        }
+
         return [
-            'refill_point_id' => ['sometimes', 'required', 'integer', 'exists:refill_points,id'],
+            'refill_point_id' => ['sometimes', 'required', 'integer', $refillPointExists],
             'report_type' => ['required', 'string', Rule::in(Report::TYPES)],
             'description' => ['required', 'string', 'max:5000'],
             'photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_photo' => ['sometimes', 'boolean'],
         ];
     }
 
