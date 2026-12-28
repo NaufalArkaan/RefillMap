@@ -51,6 +51,7 @@ class CorsAndErrorHandlingTest extends TestCase
         $methodNotAllowed = $this->patch('/api/categories');
         $methodNotAllowed->assertStatus(405)
             ->assertHeader('Content-Type', 'application/json')
+            ->assertHeader('Allow')
             ->assertJson([
                 'success' => false,
                 'message' => 'Metode HTTP tidak diizinkan',

@@ -7,6 +7,8 @@ use App\Models\RefillPoint;
 use App\Models\Report;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class RefillPointApiTest extends TestCase
@@ -336,5 +338,111 @@ class RefillPointApiTest extends TestCase
 
         $this->withToken($userToken)->putJson("/api/refill-points/{$point->id}", $payload)->assertForbidden();
         $this->withToken($userToken)->deleteJson("/api/refill-points/{$point->id}")->assertForbidden();
+    }
+
+    public function test_admin_can_upload_replace_remove_image_and_clear_facilities_via_multipart_form_data(): void
+    {
+        Storage::fake('public');
+
+        [, $adminToken] = $this->createAdminWithToken();
+        $category = Category::factory()->create();
+
+        $firstImage = UploadedFile::fake()->image('station-1.jpg', 800, 600)->size(400);
+
+        $createResponse = $this->withToken($adminToken)->post('/api/refill-points', [
+            'category_id' => $category->id,
+            'name' => 'Station Upload Multipart',
+            'description' => 'Deskripsi awal',
+            'address' => 'Jl. Multipart No. 1, Malang',
+            'latitude' => '-7.9797000',
+            'longitude' => '112.6304000',
+            'operating_hours' => '08:00 - 17:00',
+            'facilities' => ['Free Drinking Water', 'Bottle Refill'],
+            'is_active' => 'true',
+            'is_verified' => 'false',
+            'image' => $firstImage,
+        ], ['Accept' => 'application/json']);
+
+        $createResponse->assertCreated()
+            ->assertJsonPath('data.is_active', true)
+            ->assertJsonPath('data.is_verified', false)
+            ->assertJsonCount(2, 'data.facilities');
+
+        $pointId = $createResponse->json('data.id');
+        $firstImagePath = $createResponse->json('data.image');
+        $this->assertNotNull($firstImagePath);
+        Storage::disk('public')->assertExists($firstImagePath);
+
+        // Replace image, toggle booleans via string, clear description/operating_hours/facilities
+        $secondImage = UploadedFile::fake()->image('station-2.png', 640, 480)->size(300);
+
+        $updateResponse = $this->withToken($adminToken)->post("/api/refill-points/{$pointId}", [
+            '_method' => 'PUT',
+            'category_id' => $category->id,
+            'name' => 'Station Upload Multipart Updated',
+            'description' => '',
+            'address' => 'Jl. Multipart No. 2, Malang',
+            'latitude' => '-7.9800000',
+            'longitude' => '112.6310000',
+            'operating_hours' => '',
+            'clear_facilities' => '1',
+            'is_active' => '1',
+            'is_verified' => 'true',
+            'image' => $secondImage,
+        ], ['Accept' => 'application/json']);
+
+        $updateResponse->assertOk()
+            ->assertJsonPath('data.is_verified', true)
+            ->assertJsonPath('data.description', null)
+            ->assertJsonPath('data.operating_hours', null)
+            ->assertJsonPath('data.facilities', []);
+
+        $secondImagePath = $updateResponse->json('data.image');
+        $this->assertNotSame($firstImagePath, $secondImagePath);
+        Storage::disk('public')->assertMissing($firstImagePath);
+        Storage::disk('public')->assertExists($secondImagePath);
+
+        // Remove image explicitly
+        $removeImageResponse = $this->withToken($adminToken)->putJson("/api/refill-points/{$pointId}", [
+            'category_id' => $category->id,
+            'name' => 'Station Upload Multipart Updated',
+            'address' => 'Jl. Multipart No. 2, Malang',
+            'latitude' => -7.98,
+            'longitude' => 112.631,
+            'remove_image' => true,
+        ]);
+
+        $removeImageResponse->assertOk()
+            ->assertJsonPath('data.image', null);
+        Storage::disk('public')->assertMissing($secondImagePath);
+    }
+
+    public function test_refill_point_rejects_arbitrary_image_path_injection_and_returns_404_before_422(): void
+    {
+        [, $adminToken] = $this->createAdminWithToken();
+        $category = Category::factory()->create();
+
+        // Arbitrary string path in image field is rejected
+        $this->withToken($adminToken)->postJson('/api/refill-points', [
+            'category_id' => $category->id,
+            'name' => 'Station Injeksi Path',
+            'address' => 'Jl. Keamanan',
+            'latitude' => -7.95,
+            'longitude' => 112.61,
+            'image' => 'refill-points/../../.env',
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['image']);
+
+        // Update on nonexistent ID returns 404 even with empty body
+        $this->withToken($adminToken)
+            ->putJson('/api/refill-points/999999', [])
+            ->assertNotFound()
+            ->assertJsonPath('success', false);
+
+        // Non-numeric ID returns 404 JSON
+        $this->getJson('/api/refill-points/abc')
+            ->assertNotFound()
+            ->assertJsonPath('success', false);
     }
 }

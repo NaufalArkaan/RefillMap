@@ -295,4 +295,50 @@ class ReportApiTest extends TestCase
             ->assertStatus(422)
             ->assertJsonStructure(['errors' => ['photo']]);
     }
+
+    public function test_standard_user_cannot_report_hidden_unverified_or_inactive_refill_points(): void
+    {
+        [, $userToken] = $this->createUserWithToken();
+        $category = Category::factory()->create();
+        $unverified = RefillPoint::factory()->for($category)->unverified()->create(['name' => 'Rahasia Belum Verifikasi']);
+        $inactive = RefillPoint::factory()->for($category)->inactive()->verified()->create(['name' => 'Rahasia Nonaktif']);
+
+        $this->withToken($userToken)->postJson('/api/reports', [
+            'refill_point_id' => $unverified->id,
+            'report_type' => Report::TYPE_OTHER,
+            'description' => 'Mencoba melapor lokasi belum terverifikasi.',
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['refill_point_id']);
+
+        $this->withToken($userToken)->postJson('/api/reports', [
+            'refill_point_id' => $inactive->id,
+            'report_type' => Report::TYPE_OTHER,
+            'description' => 'Mencoba melapor lokasi nonaktif.',
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['refill_point_id']);
+    }
+
+    public function test_user_cannot_modify_resolved_or_rejected_reports_and_gets_clear_403_message(): void
+    {
+        [$user, $token] = $this->createUserWithToken();
+        $point = $this->createVerifiedPoint();
+
+        $resolved = Report::factory()->for($user)->for($point)->status(Report::STATUS_RESOLVED)->create();
+        $rejected = Report::factory()->for($user)->for($point)->status(Report::STATUS_REJECTED)->create();
+
+        $this->withToken($token)
+            ->putJson("/api/reports/{$resolved->id}", [
+                'report_type' => Report::TYPE_OTHER,
+                'description' => 'Mencoba mengubah laporan resolved.',
+            ])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Laporan hanya dapat diubah selama masih berstatus pending');
+
+        $this->withToken($token)
+            ->deleteJson("/api/reports/{$rejected->id}")
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Laporan hanya dapat dihapus selama masih berstatus pending');
+    }
 }
