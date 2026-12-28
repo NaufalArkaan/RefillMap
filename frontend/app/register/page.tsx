@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, ArrowRight, AlertCircle } from "lucide-react";
@@ -14,7 +14,7 @@ import { extractFirstValidationError } from "@/lib/utils";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { register } = useAuth();
+  const { register, isAuthenticated, isAdmin, isLoading } = useAuth();
   const toast = useToast();
 
   const [name, setName] = useState("");
@@ -26,6 +26,12 @@ export default function RegisterPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      router.replace(isAdmin ? "/admin" : "/dashboard");
+    }
+  }, [isLoading, isAuthenticated, isAdmin, router]);
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setFormError(null);
@@ -36,6 +42,10 @@ export default function RegisterPage() {
     if (!email.trim()) clientErrors.email = ["Email wajib diisi."];
     if (password.length < 8) {
       clientErrors.password = ["Kata sandi minimal 8 karakter."];
+    } else if (!/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
+      clientErrors.password = [
+        "Kata sandi harus mengandung kombinasi huruf dan angka.",
+      ];
     }
     if (password !== passwordConfirmation) {
       clientErrors.password_confirmation = ["Konfirmasi kata sandi tidak cocok."];
@@ -58,13 +68,7 @@ export default function RegisterPage() {
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.errors) setFieldErrors(err.errors);
-        if (err.status === 404) {
-          setFormError(
-            "Endpoint registrasi (/api/register) belum tersedia pada server backend. Pastikan modul autentikasi backend sudah digabungkan dan berjalan."
-          );
-        } else {
-          setFormError(err.message);
-        }
+        setFormError(err.message);
       } else {
         setFormError("Gagal membuat akun. Silakan coba kembali.");
       }

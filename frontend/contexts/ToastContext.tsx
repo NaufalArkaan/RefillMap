@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useRef,
   useState,
   type ReactNode,
@@ -69,6 +70,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
+
   const showToast = useCallback(
     ({
       title,
@@ -77,7 +86,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       durationMs = 4500,
     }: Omit<ToastItem, "id"> & { durationMs?: number }) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      setToasts((prev) => [...prev.slice(-3), { id, title, description, variant }]);
+      setToasts((prev) => {
+        const overflowCount = Math.max(0, prev.length - 3);
+        if (overflowCount > 0) {
+          prev.slice(0, overflowCount).forEach((evicted) => {
+            const evictedTimer = timersRef.current.get(evicted.id);
+            if (evictedTimer) {
+              window.clearTimeout(evictedTimer);
+              timersRef.current.delete(evicted.id);
+            }
+          });
+        }
+        return [...prev.slice(-3), { id, title, description, variant }];
+      });
 
       const timer = window.setTimeout(() => dismiss(id), durationMs);
       timersRef.current.set(id, timer);

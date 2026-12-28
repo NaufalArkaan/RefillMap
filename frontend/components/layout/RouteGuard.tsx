@@ -1,11 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Lock, ShieldAlert } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { LoadingBlock } from "@/components/ui/States";
-import { Button } from "@/components/ui/Button";
+import { buttonClassName } from "@/components/ui/Button";
 import { Navbar } from "./Navbar";
 
 export function RouteGuard({
@@ -15,7 +16,19 @@ export function RouteGuard({
   requireAdmin?: boolean;
   children: ReactNode;
 }) {
+  const pathname = usePathname();
   const { isLoading, isAuthenticated, isAdmin } = useAuth();
+  const [nextPath, setNextPath] = useState(pathname || "/dashboard");
+
+  useEffect(() => {
+    const query = window.location.search || "";
+    setNextPath(`${pathname || "/dashboard"}${query}`);
+  }, [pathname]);
+
+  const loginHref =
+    nextPath && nextPath.startsWith("/")
+      ? `/login?next=${encodeURIComponent(nextPath)}`
+      : "/login";
 
   if (isLoading) {
     return (
@@ -45,11 +58,11 @@ export function RouteGuard({
               terlebih dahulu atau buat akun baru.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2.5">
-              <Link href="/login">
-                <Button variant="primary">Masuk</Button>
+              <Link href={loginHref} className={buttonClassName({ variant: "primary" })}>
+                Masuk
               </Link>
-              <Link href="/register">
-                <Button variant="outline">Daftar Akun</Button>
+              <Link href="/register" className={buttonClassName({ variant: "outline" })}>
+                Daftar Akun
               </Link>
             </div>
           </div>
@@ -75,11 +88,11 @@ export function RouteGuard({
               ini. Kembali ke dasbor pengguna atau jelajahi direktori.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2.5">
-              <Link href="/dashboard">
-                <Button variant="primary">Dasbor Pengguna</Button>
+              <Link href="/dashboard" className={buttonClassName({ variant: "primary" })}>
+                Dasbor Pengguna
               </Link>
-              <Link href="/explore">
-                <Button variant="outline">Jelajahi Lokasi</Button>
+              <Link href="/explore" className={buttonClassName({ variant: "outline" })}>
+                Jelajahi Lokasi
               </Link>
             </div>
           </div>

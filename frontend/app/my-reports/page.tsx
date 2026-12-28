@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import {
   PlusCircle,
@@ -9,14 +9,17 @@ import {
   Eye,
   FileText,
   MapPin,
+  UploadCloud,
+  X,
 } from "lucide-react";
 import { UserShell } from "@/components/layout/UserShell";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClassName } from "@/components/ui/Button";
 import { ReportStatusBadge } from "@/components/ui/Badge";
 import { Field, Select, Textarea } from "@/components/ui/Input";
 import { ConfirmDialog, Modal } from "@/components/ui/Modal";
 import { Pagination } from "@/components/ui/Pagination";
 import { EmptyState, ErrorState, LoadingBlock } from "@/components/ui/States";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { reportService } from "@/services/report.service";
 import { ApiError, getErrorMessage } from "@/services/api";
@@ -26,10 +29,16 @@ import {
   REPORT_TYPES,
   REPORT_TYPE_LABELS,
 } from "@/lib/constants";
-import { cn, formatDateTime, resolveMediaUrl } from "@/lib/utils";
+import {
+  cn,
+  extractFirstValidationError,
+  formatDateTime,
+  resolveMediaUrl,
+} from "@/lib/utils";
 import type { PaginationMeta, Report, ReportStatus, ReportType } from "@/types";
 
 export default function MyReportsPage() {
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const toast = useToast();
   const [reports, setReports] = useState<Report[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
@@ -39,46 +48,111 @@ export default function MyReportsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [detailReport, setDetailReport] = useState<Report | null>(null);
+  const [detailImgError, setDetailImgError] = useState(false);
+
   const [editReport, setEditReport] = useState<Report | null>(null);
   const [editType, setEditType] = useState<ReportType>("damaged_facility");
   const [editDescription, setEditDescription] = useState("");
+  const [editPhoto, setEditPhoto] = useState<File | null>(null);
+  const [editPhotoPreview, setEditPhotoPreview] = useState<string | null>(null);
+  const [removeExistingPhoto, setRemoveExistingPhoto] = useState(false);
+  const [editFieldErrors, setEditFieldErrors] = useState<Record<string, string[]>>({});
   const [savingEdit, setSavingEdit] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<Report | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const loadReports = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await reportService.list({
-        status: statusFilter || undefined,
-        page,
-        per_page: 10,
-      });
-      setReports(res.data);
-      setMeta(res.meta);
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [statusFilter, page]);
+  useEffect(() => {
+    return () => {
+      if (editPhotoPreview) URL.revokeObjectURL(editPhotoPreview);
+    };
+  }, [editPhotoPreview]);
+
+  const loadReports = useCallback(
+    async (signal?: AbortSignal) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await reportService.list(
+          {
+            status: statusFilter || undefined,
+            page,
+            per_page: 10,
+          },
+          signal
+        );
+        setReports(res.data);
+        setMeta(res.meta);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setError(getErrorMessage(err));
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
+        }
+      }
+    },
+    [statusFilter, page]
+  );
 
   useEffect(() => {
-    void loadReports();
-  }, [loadReports]);
+    if (authLoading || !isAuthenticated) return;
+    const controller = new AbortController();
+    void loadReports(controller.signal);
+    return () => controller.abort();
+  }, [authLoading, isAuthenticated, loadReports]);
+
+  const canModifyReport = (report: Report) =>
+    report.status === "pending" && report.user_id === user?.id;
 
   const openEditModal = (report: Report) => {
+    if (editPhotoPreview) URL.revokeObjectURL(editPhotoPreview);
     setEditReport(report);
     setEditType(report.report_type);
     setEditDescription(report.description);
+    setEditPhoto(null);
+    setEditPhotoPreview(null);
+    setRemoveExistingPhoto(false);
+    setEditFieldErrors({});
+  };
+
+  const closeEditModal = () => {
+    if (savingEdit) return;
+    if (editPhotoPreview) URL.revokeObjectURL(editPhotoPreview);
+    setEditPhotoPreview(null);
+    setEditPhoto(null);
+    setEditReport(null);
+  };
+
+  const handleEditPhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setEditFieldErrors((prev) => ({
+        ...prev,
+        photo: ["Ukuran foto maksimal 2 MB."],
+      }));
+      event.target.value = "";
+      return;
+    }
+    setEditFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.photo;
+      return next;
+    });
+    if (editPhotoPreview) URL.revokeObjectURL(editPhotoPreview);
+    setEditPhoto(file);
+    setEditPhotoPreview(URL.createObjectURL(file));
+    setRemoveExistingPhoto(false);
   };
 
   const handleSaveEdit = async () => {
     if (!editReport) return;
-    if (!editDescription.trim()) {
-      toast.error("Deskripsi wajib diisi");
+    setEditFieldErrors({});
+    if (editDescription.trim().length < 10) {
+      setEditFieldErrors({
+        description: ["Deskripsi minimal 10 karakter agar jelas."],
+      });
       return;
     }
 
@@ -87,11 +161,19 @@ export default function MyReportsPage() {
       await reportService.update(editReport.id, {
         report_type: editType,
         description: editDescription.trim(),
+        photo: editPhoto,
+        remove_photo: removeExistingPhoto && !editPhoto,
       });
       toast.success("Laporan diperbarui", "Perubahan berhasil disimpan.");
+      if (editPhotoPreview) URL.revokeObjectURL(editPhotoPreview);
+      setEditPhotoPreview(null);
+      setEditPhoto(null);
       setEditReport(null);
       await loadReports();
     } catch (err) {
+      if (err instanceof ApiError && err.errors) {
+        setEditFieldErrors(err.errors);
+      }
       toast.error(
         "Gagal memperbarui laporan",
         err instanceof ApiError ? err.message : getErrorMessage(err)
@@ -108,7 +190,11 @@ export default function MyReportsPage() {
       await reportService.remove(deleteTarget.id);
       toast.success("Laporan dihapus");
       setDeleteTarget(null);
-      await loadReports();
+      if (reports.length === 1 && page > 1) {
+        setPage((prev) => Math.max(1, prev - 1));
+      } else {
+        await loadReports();
+      }
     } catch (err) {
       toast.error("Gagal menghapus laporan", getErrorMessage(err));
     } finally {
@@ -121,14 +207,12 @@ export default function MyReportsPage() {
       title="Riwayat Laporan Saya"
       description="Laporan berstatus menunggu masih dapat diubah atau dihapus sebelum ditinjau admin."
       actions={
-        <Link href="/reports/create">
-          <Button
-            variant="primary"
-            size="sm"
-            leftIcon={<PlusCircle className="h-4 w-4" />}
-          >
-            Buat Laporan
-          </Button>
+        <Link
+          href="/reports/create"
+          className={buttonClassName({ variant: "primary", size: "sm" })}
+        >
+          <PlusCircle className="h-4 w-4" aria-hidden="true" />
+          Buat Laporan
         </Link>
       }
     >
@@ -175,7 +259,7 @@ export default function MyReportsPage() {
         <ErrorState
           title="Gagal memuat laporan"
           message={error}
-          onRetry={loadReports}
+          onRetry={() => void loadReports()}
         />
       ) : reports.length === 0 ? (
         <EmptyState
@@ -187,10 +271,11 @@ export default function MyReportsPage() {
               : "Anda belum pernah mengirimkan laporan kondisi lokasi."
           }
           action={
-            <Link href="/reports/create">
-              <Button variant="primary" size="sm">
-                Buat Laporan
-              </Button>
+            <Link
+              href="/reports/create"
+              className={buttonClassName({ variant: "primary", size: "sm" })}
+            >
+              Buat Laporan
             </Link>
           }
         />
@@ -235,12 +320,15 @@ export default function MyReportsPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => setDetailReport(report)}
+                            onClick={() => {
+                              setDetailImgError(false);
+                              setDetailReport(report);
+                            }}
                             aria-label="Lihat detail laporan"
                           >
                             <Eye className="h-3.5 w-3.5" />
                           </Button>
-                          {report.status === "pending" && (
+                          {canModifyReport(report) && (
                             <>
                               <Button
                                 variant="ghost"
@@ -297,12 +385,15 @@ export default function MyReportsPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setDetailReport(report)}
+                    onClick={() => {
+                      setDetailImgError(false);
+                      setDetailReport(report);
+                    }}
                     leftIcon={<Eye className="h-3.5 w-3.5" />}
                   >
                     Detail
                   </Button>
-                  {report.status === "pending" && (
+                  {canModifyReport(report) && (
                     <>
                       <Button
                         variant="outline"
@@ -376,7 +467,7 @@ export default function MyReportsPage() {
               </p>
             </div>
 
-            {resolveMediaUrl(detailReport.photo) && (
+            {resolveMediaUrl(detailReport.photo) && !detailImgError && (
               <div>
                 <p className="text-xs font-semibold text-ink-muted uppercase">
                   Foto Pendukung
@@ -385,6 +476,7 @@ export default function MyReportsPage() {
                 <img
                   src={resolveMediaUrl(detailReport.photo)!}
                   alt="Foto pendukung laporan"
+                  onError={() => setDetailImgError(true)}
                   className="mt-2 max-h-64 w-full rounded-md border border-border object-cover"
                 />
               </div>
@@ -405,15 +497,16 @@ export default function MyReportsPage() {
       {/* Edit Modal */}
       <Modal
         isOpen={Boolean(editReport)}
-        onClose={() => setEditReport(null)}
+        onClose={closeEditModal}
         title="Edit Laporan"
         description="Hanya laporan berstatus menunggu yang dapat diperbarui."
+        preventClose={savingEdit}
         footer={
           <>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setEditReport(null)}
+              onClick={closeEditModal}
               disabled={savingEdit}
             >
               Batal
@@ -430,11 +523,17 @@ export default function MyReportsPage() {
         }
       >
         <div className="space-y-4">
-          <Field label="Jenis Permasalahan" htmlFor="edit-report-type" required>
+          <Field
+            label="Jenis Permasalahan"
+            htmlFor="edit-report-type"
+            required
+            error={extractFirstValidationError(editFieldErrors, "report_type")}
+          >
             <Select
               id="edit-report-type"
               value={editType}
               onChange={(e) => setEditType(e.target.value as ReportType)}
+              hasError={Boolean(editFieldErrors.report_type)}
             >
               {REPORT_TYPES.map((t) => (
                 <option key={t} value={t}>
@@ -444,13 +543,92 @@ export default function MyReportsPage() {
             </Select>
           </Field>
 
-          <Field label="Deskripsi" htmlFor="edit-report-desc" required>
+          <Field
+            label="Deskripsi"
+            htmlFor="edit-report-desc"
+            required
+            error={extractFirstValidationError(editFieldErrors, "description")}
+          >
             <Textarea
               id="edit-report-desc"
               value={editDescription}
               onChange={(e) => setEditDescription(e.target.value)}
+              hasError={Boolean(editFieldErrors.description)}
               rows={4}
             />
+          </Field>
+
+          <Field
+            label="Foto Pendukung (Opsional)"
+            hint="Format JPG, PNG, atau WebP maksimal 2 MB."
+            error={extractFirstValidationError(editFieldErrors, "photo")}
+          >
+            {editPhotoPreview ? (
+              <div className="relative overflow-hidden rounded-md border border-border">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={editPhotoPreview}
+                  alt="Pratinjau foto baru"
+                  className="max-h-48 w-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    URL.revokeObjectURL(editPhotoPreview);
+                    setEditPhotoPreview(null);
+                    setEditPhoto(null);
+                  }}
+                  aria-label="Batalkan foto baru"
+                  className="absolute top-2 right-2 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white/95 text-ink shadow-sm hover:text-danger"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : editReport &&
+              resolveMediaUrl(editReport.photo) &&
+              !removeExistingPhoto ? (
+              <div className="space-y-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={resolveMediaUrl(editReport.photo)!}
+                  alt="Foto laporan saat ini"
+                  className="max-h-44 w-full rounded-md border border-border object-cover"
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className={buttonClassName({ variant: "outline", size: "sm" })}>
+                    <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
+                    Ganti Foto
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={handleEditPhotoChange}
+                      className="sr-only"
+                    />
+                  </label>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setRemoveExistingPhoto(true)}
+                    className="text-danger hover:bg-danger-soft"
+                  >
+                    Hapus Foto
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border border-dashed border-border-strong bg-canvas/60 px-4 py-5 text-center transition-colors hover:border-brand hover:bg-brand-soft/30">
+                <UploadCloud className="h-5 w-5 text-brand" />
+                <span className="text-xs font-medium text-ink">
+                  Pilih foto pendukung baru
+                </span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleEditPhotoChange}
+                  className="sr-only"
+                />
+              </label>
+            )}
           </Field>
         </div>
       </Modal>

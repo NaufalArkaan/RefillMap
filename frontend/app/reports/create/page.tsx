@@ -1,17 +1,18 @@
 "use client";
 
-import { Suspense, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { Suspense, useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { UploadCloud, X, AlertCircle, Send } from "lucide-react";
 import { UserShell } from "@/components/layout/UserShell";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClassName } from "@/components/ui/Button";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Field, Select, Textarea } from "@/components/ui/Input";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { locationService } from "@/services/location.service";
 import { reportService } from "@/services/report.service";
-import { ApiError } from "@/services/api";
+import { ApiError, getErrorMessage } from "@/services/api";
 import {
   REPORT_TYPES,
   REPORT_TYPE_DESCRIPTIONS,
@@ -23,12 +24,14 @@ import type { RefillPoint, ReportType } from "@/types";
 function CreateReportForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   const toast = useToast();
 
   const preselectedId = searchParams.get("refill_point_id") || "";
 
   const [locations, setLocations] = useState<RefillPoint[]>([]);
   const [loadingLocations, setLoadingLocations] = useState(true);
+  const [locationsError, setLocationsError] = useState<string | null>(null);
 
   const [refillPointId, setRefillPointId] = useState(preselectedId);
   const [reportType, setReportType] = useState<ReportType>("damaged_facility");
@@ -40,15 +43,31 @@ function CreateReportForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
-  useEffect(() => {
-    const controller = new AbortController();
-    locationService
-      .listAll({}, controller.signal)
-      .then((res) => setLocations(res.data))
-      .catch(() => {})
-      .finally(() => setLoadingLocations(false));
-    return () => controller.abort();
+  const loadLocations = useCallback(async (signal?: AbortSignal) => {
+    setLoadingLocations(true);
+    setLocationsError(null);
+    try {
+      const res = await locationService.listAll(
+        { is_active: true, is_verified: true },
+        signal
+      );
+      setLocations(res.data);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      setLocationsError(getErrorMessage(err));
+    } finally {
+      if (!signal?.aborted) {
+        setLoadingLocations(false);
+      }
+    }
   }, []);
+
+  useEffect(() => {
+    if (authLoading || !isAuthenticated) return;
+    const controller = new AbortController();
+    void loadLocations(controller.signal);
+    return () => controller.abort();
+  }, [authLoading, isAuthenticated, loadLocations]);
 
   useEffect(() => {
     return () => {
@@ -65,6 +84,7 @@ function CreateReportForm() {
         ...prev,
         photo: ["Ukuran foto maksimal 2 MB."],
       }));
+      event.target.value = "";
       return;
     }
 
@@ -166,6 +186,18 @@ function CreateReportForm() {
                   </option>
                 ))}
               </Select>
+              {locationsError && (
+                <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-danger-border bg-danger-soft px-3 py-2 text-xs text-danger">
+                  <span>Gagal memuat daftar lokasi: {locationsError}</span>
+                  <button
+                    type="button"
+                    onClick={() => void loadLocations()}
+                    className="shrink-0 font-semibold underline"
+                  >
+                    Coba lagi
+                  </button>
+                </div>
+              )}
             </Field>
 
             <Field
@@ -264,10 +296,11 @@ function CreateReportForm() {
             </Field>
 
             <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border pt-5">
-              <Link href="/my-reports">
-                <Button variant="outline" type="button">
-                  Batal
-                </Button>
+              <Link
+                href="/my-reports"
+                className={buttonClassName({ variant: "outline" })}
+              >
+                Batal
               </Link>
               <Button
                 type="submit"

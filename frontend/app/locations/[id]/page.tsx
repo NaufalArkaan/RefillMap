@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { Button } from "@/components/ui/Button";
+import { buttonClassName } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardBody } from "@/components/ui/Card";
 import { ErrorState, LoadingBlock } from "@/components/ui/States";
@@ -42,24 +42,40 @@ export default function LocationDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [imageError, setImageError] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
 
-  const loadLocation = useCallback(async () => {
+  const loadLocation = useCallback(async (signal?: AbortSignal) => {
     if (!params?.id) return;
     setLoading(true);
     setError(null);
+    setImageError(false);
     try {
-      const res = await locationService.getById(params.id);
+      const res = await locationService.getById(params.id, signal);
       setLocation(res.data);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setError(getErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
   }, [params?.id]);
 
   useEffect(() => {
-    void loadLocation();
+    const controller = new AbortController();
+    void loadLocation(controller.signal);
+    return () => controller.abort();
   }, [loadLocation]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleCopyCoords = async () => {
     if (!location) return;
@@ -68,13 +84,16 @@ export default function LocationDetailPage() {
       await navigator.clipboard.writeText(text);
       setCopied(true);
       toast.success("Koordinat disalin", text);
-      window.setTimeout(() => setCopied(false), 2000);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
     } catch {
       toast.error("Gagal menyalin koordinat");
     }
   };
 
-  const imageUrl = location ? resolveMediaUrl(location.image) : null;
+  const imageUrl = location && !imageError ? resolveMediaUrl(location.image) : null;
   const descMeta = stripDemoTag(location?.description);
   const facilities = Array.isArray(location?.facilities) ? location.facilities : [];
 
@@ -102,12 +121,13 @@ export default function LocationDetailPage() {
               error ||
               "Lokasi ini tidak tersedia atau belum diverifikasi untuk publik."
             }
-            onRetry={loadLocation}
+            onRetry={() => void loadLocation()}
             action={
-              <Link href="/explore">
-                <Button variant="primary" size="sm">
-                  Lihat Lokasi Lain
-                </Button>
+              <Link
+                href="/explore"
+                className={buttonClassName({ variant: "primary", size: "sm" })}
+              >
+                Lihat Lokasi Lain
               </Link>
             }
           />
@@ -121,6 +141,7 @@ export default function LocationDetailPage() {
                   <img
                     src={imageUrl}
                     alt={location.name}
+                    onError={() => setImageError(true)}
                     className="h-64 w-full object-cover sm:h-80"
                   />
                 ) : (
@@ -206,14 +227,12 @@ export default function LocationDetailPage() {
                     air habis.
                   </p>
                 </div>
-                <Link href={`/reports/create?refill_point_id=${location.id}`}>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    leftIcon={<Flag className="h-3.5 w-3.5 text-amber" />}
-                  >
-                    Laporkan Kondisi
-                  </Button>
+                <Link
+                  href={`/reports/create?refill_point_id=${location.id}`}
+                  className={buttonClassName({ variant: "outline", size: "sm" })}
+                >
+                  <Flag className="h-3.5 w-3.5 text-amber" aria-hidden="true" />
+                  Laporkan Kondisi
                 </Link>
               </div>
             </div>
@@ -267,14 +286,10 @@ export default function LocationDetailPage() {
                       )}
                       target="_blank"
                       rel="noreferrer"
+                      className={buttonClassName({ variant: "primary", className: "w-full" })}
                     >
-                      <Button
-                        variant="primary"
-                        className="w-full"
-                        leftIcon={<Navigation className="h-4 w-4" />}
-                      >
-                        Arahkan via Google Maps
-                      </Button>
+                      <Navigation className="h-4 w-4" aria-hidden="true" />
+                      Arahkan via Google Maps
                     </a>
                     <a
                       href={buildOpenStreetMapUrl(
@@ -283,15 +298,14 @@ export default function LocationDetailPage() {
                       )}
                       target="_blank"
                       rel="noreferrer"
+                      className={buttonClassName({
+                        variant: "outline",
+                        size: "sm",
+                        className: "w-full",
+                      })}
                     >
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full"
-                        rightIcon={<ExternalLink className="h-3.5 w-3.5" />}
-                      >
-                        Lihat di OpenStreetMap
-                      </Button>
+                      Lihat di OpenStreetMap
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   </div>
                 </CardBody>

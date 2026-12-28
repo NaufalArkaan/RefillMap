@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, MapPinOff } from "lucide-react";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { Button } from "@/components/ui/Button";
+import { buttonClassName } from "@/components/ui/Button";
 
 export default function NotFound() {
   return (
@@ -20,19 +20,18 @@ export default function NotFound() {
           Tautan yang Anda buka mungkin sudah berpindah atau tidak tersedia.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2.5">
-          <Link href="/">
-            <Button
-              variant="primary"
-              size="sm"
-              leftIcon={<ArrowLeft className="h-4 w-4" />}
-            >
-              Ke Beranda
-            </Button>
+          <Link
+            href="/"
+            className={buttonClassName({ variant: "primary", size: "sm" })}
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Ke Beranda
           </Link>
-          <Link href="/explore">
-            <Button variant="outline" size="sm">
-              Jelajahi Lokasi
-            </Button>
+          <Link
+            href="/explore"
+            className={buttonClassName({ variant: "outline", size: "sm" })}
+          >
+            Jelajahi Lokasi
           </Link>
         </div>
       </main>

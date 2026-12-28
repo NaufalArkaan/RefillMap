@@ -15,6 +15,7 @@ export const reportService = {
       method: "GET",
       params: {
         status: query.status,
+        report_type: query.report_type,
         search: query.search,
         page: query.page,
         per_page: query.per_page,
@@ -80,6 +81,7 @@ export const reportService = {
       body: {
         report_type: payload.report_type,
         description: payload.description,
+        ...(payload.remove_photo ? { remove_photo: true } : {}),
       },
       requiresAuth: true,
     });

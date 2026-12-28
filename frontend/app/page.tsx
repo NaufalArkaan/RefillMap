@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClassName } from "@/components/ui/Button";
 import { LocationCard } from "@/components/locations/LocationCard";
 import { RefillMapView } from "@/components/map/RefillMapView";
 import { EmptyState, ErrorState, SkeletonCardGrid } from "@/components/ui/States";
@@ -31,36 +31,41 @@ export default function HomePage() {
   const [mapLocations, setMapLocations] = useState<RefillPoint[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [totalLocations, setTotalLocations] = useState<number | null>(null);
+  const [totalCategories, setTotalCategories] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
     try {
       const [pointsRes, categoriesRes, mapRes] = await Promise.all([
-        locationService.list({ page: 1, per_page: 6 }),
-        categoryService.list({ page: 1, per_page: 12 }),
-        locationService.list({
-          page: 1,
-          per_page: 50,
-          is_active: true,
-          is_verified: true,
-        }),
+        locationService.list(
+          { page: 1, per_page: 6, is_active: true, is_verified: true },
+          signal
+        ),
+        categoryService.list({ page: 1, per_page: 12 }, signal),
+        locationService.listAll({ is_active: true, is_verified: true }, signal),
       ]);
       setLocations(pointsRes.data);
       setTotalLocations(pointsRes.meta.total);
       setCategories(categoriesRes.data);
+      setTotalCategories(categoriesRes.meta.total);
       setMapLocations(mapRes.data);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setError(getErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    void loadData();
+    const controller = new AbortController();
+    void loadData(controller.signal);
+    return () => controller.abort();
   }, [loadData]);
 
   const handleSearch = (event: FormEvent) => {
@@ -152,7 +157,7 @@ export default function HomePage() {
                   <div className="grid grid-cols-2 gap-4 border-b border-border pb-5">
                     <div>
                       <p className="font-display text-3xl font-semibold text-brand">
-                        {loading ? "—" : totalLocations ?? 0}
+                        {loading || error ? "—" : totalLocations ?? 0}
                       </p>
                       <p className="mt-0.5 text-xs text-ink-secondary">
                         Lokasi terverifikasi
@@ -160,7 +165,7 @@ export default function HomePage() {
                     </div>
                     <div>
                       <p className="font-display text-3xl font-semibold text-ink">
-                        {loading ? "—" : categories.length}
+                        {loading || error ? "—" : totalCategories ?? categories.length}
                       </p>
                       <p className="mt-0.5 text-xs text-ink-secondary">
                         Kategori fasilitas
@@ -264,14 +269,12 @@ export default function HomePage() {
                 Titik isi ulang terverifikasi
               </h2>
             </div>
-            <Link href="/explore">
-              <Button
-                variant="outline"
-                size="sm"
-                rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-              >
-                Lihat Semua
-              </Button>
+            <Link
+              href="/explore"
+              className={buttonClassName({ variant: "outline", size: "sm" })}
+            >
+              Lihat Semua
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
 
@@ -316,14 +319,12 @@ export default function HomePage() {
                 Anda.
               </p>
               <div className="mt-6 flex flex-wrap gap-2.5">
-                <Link href="/map">
-                  <Button
-                    variant="primary"
-                    size="md"
-                    rightIcon={<ArrowRight className="h-4 w-4" />}
-                  >
-                    Jelajahi Peta Penuh
-                  </Button>
+                <Link
+                  href="/map"
+                  className={buttonClassName({ variant: "primary", size: "md" })}
+                >
+                  Jelajahi Peta Penuh
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
             </div>

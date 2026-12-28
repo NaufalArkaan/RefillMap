@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { authService } from "@/services/auth.service";
-import { ApiError } from "@/services/api";
+import { ApiError, onUnauthorized } from "@/services/api";
 import { clearStoredToken, getStoredToken, setStoredToken } from "@/lib/token";
 import type { LoginInput, RegisterInput, User } from "@/types";
 
@@ -61,6 +61,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refreshUser();
   }, [refreshUser]);
+
+  useEffect(() => {
+    return onUnauthorized(() => {
+      clearStoredToken();
+      setToken(null);
+      setUser(null);
+    });
+  }, []);
 
   const login = useCallback(async (payload: LoginInput): Promise<User> => {
     const response = await authService.login(payload);

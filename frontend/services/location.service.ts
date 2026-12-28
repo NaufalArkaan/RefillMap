@@ -23,11 +23,11 @@ function buildRefillPointFormData(
   formData.append("latitude", String(payload.latitude));
   formData.append("longitude", String(payload.longitude));
 
-  if (payload.description !== undefined && payload.description !== null) {
-    formData.append("description", payload.description);
+  if (payload.description !== undefined) {
+    formData.append("description", payload.description ?? "");
   }
-  if (payload.operating_hours !== undefined && payload.operating_hours !== null) {
-    formData.append("operating_hours", payload.operating_hours);
+  if (payload.operating_hours !== undefined) {
+    formData.append("operating_hours", payload.operating_hours ?? "");
   }
   if (payload.is_active !== undefined) {
     formData.append("is_active", payload.is_active ? "1" : "0");
@@ -35,13 +35,19 @@ function buildRefillPointFormData(
   if (payload.is_verified !== undefined) {
     formData.append("is_verified", payload.is_verified ? "1" : "0");
   }
-  if (payload.facilities && payload.facilities.length > 0) {
-    payload.facilities.forEach((item, index) => {
-      formData.append(`facilities[${index}]`, item);
-    });
+  if (payload.facilities !== undefined) {
+    if (payload.facilities.length > 0) {
+      payload.facilities.forEach((item, index) => {
+        formData.append(`facilities[${index}]`, item);
+      });
+    } else if (methodOverride === "PUT") {
+      formData.append("clear_facilities", "1");
+    }
   }
   if (payload.image instanceof File) {
     formData.append("image", payload.image);
+  } else if (payload.remove_image) {
+    formData.append("remove_image", "1");
   }
 
   return formData;
@@ -99,9 +105,13 @@ export const locationService = {
       });
     }
 
+    const { image: _ignoredImage, remove_image: _ignoredRemove, ...jsonPayload } = payload;
+    void _ignoredImage;
+    void _ignoredRemove;
+
     return apiRequest<ApiResponse<RefillPoint>>("/refill-points", {
       method: "POST",
-      body: payload,
+      body: jsonPayload,
       requiresAuth: true,
     });
   },
@@ -116,9 +126,12 @@ export const locationService = {
       });
     }
 
+    const { image: _ignoredImage, ...jsonPayload } = payload;
+    void _ignoredImage;
+
     return apiRequest<ApiResponse<RefillPoint>>(`/refill-points/${id}`, {
       method: "PUT",
-      body: payload,
+      body: jsonPayload,
       requiresAuth: true,
     });
   },

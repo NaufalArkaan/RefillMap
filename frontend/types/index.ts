@@ -136,7 +136,8 @@ export interface RefillPointInput {
   longitude: number;
   operating_hours?: string | null;
   facilities?: string[];
-  image?: File | string | null;
+  image?: File | null;
+  remove_image?: boolean;
   is_active?: boolean;
   is_verified?: boolean;
 }
@@ -154,6 +155,7 @@ export interface CategoryInput {
 
 export interface ReportQuery {
   status?: ReportStatus | "";
+  report_type?: ReportType | "";
   search?: string;
   page?: number;
   per_page?: number;
@@ -170,6 +172,7 @@ export interface UpdateReportInput {
   report_type: ReportType;
   description: string;
   photo?: File | null;
+  remove_photo?: boolean;
 }
 
 export interface UpdateReportStatusInput {
@@ -179,6 +182,7 @@ export interface UpdateReportStatusInput {
 
 export interface UserQuery {
   search?: string;
+  role?: UserRole | "";
   page?: number;
   per_page?: number;
 }

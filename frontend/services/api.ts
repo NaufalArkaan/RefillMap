@@ -4,6 +4,16 @@ export const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api"
 ).replace(/\/$/, "");
 
+type UnauthorizedListener = () => void;
+const unauthorizedListeners = new Set<UnauthorizedListener>();
+
+export function onUnauthorized(listener: UnauthorizedListener): () => void {
+  unauthorizedListeners.add(listener);
+  return () => {
+    unauthorizedListeners.delete(listener);
+  };
+}
+
 export class ApiError extends Error {
   status: number;
   errors?: Record<string, string[]>;
@@ -141,6 +151,15 @@ export async function apiRequest<T>(
       json?.message ||
       fallbackMessages[response.status] ||
       `Permintaan gagal dengan kode ${response.status}.`;
+
+    if (
+      response.status === 401 &&
+      token &&
+      path !== "/login" &&
+      path !== "/register"
+    ) {
+      unauthorizedListeners.forEach((listener) => listener());
+    }
 
     throw new ApiError(message, response.status, {
       errors: json?.errors,

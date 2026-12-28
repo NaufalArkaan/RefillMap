@@ -1,12 +1,12 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Search, Map as MapIcon, X, MapPinOff } from "lucide-react";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClassName } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Input";
 import { Pagination } from "@/components/ui/Pagination";
 import { EmptyState, ErrorState, SkeletonCardGrid } from "@/components/ui/States";
@@ -17,25 +17,59 @@ import { categoryService } from "@/services/category.service";
 import { getErrorMessage } from "@/services/api";
 import type { Category, PaginationMeta, RefillPoint } from "@/types";
 
+function parsePositiveInt(raw: string | null, fallback = 1): number {
+  if (!raw || !/^\d+$/.test(raw.trim())) return fallback;
+  const parsed = Number.parseInt(raw.trim(), 10);
+  return Number.isFinite(parsed) && parsed >= 1 ? parsed : fallback;
+}
+
+function parseCategoryParam(raw: string | null): string {
+  if (!raw || !/^\d+$/.test(raw.trim())) return "";
+  return raw.trim();
+}
+
 function ExploreContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const initialSearch = searchParams.get("search") || "";
-  const initialCategory = searchParams.get("category_id") || "";
-  const initialPage = Math.max(1, Number(searchParams.get("page") || 1));
+  const urlSearch = searchParams.get("search") || "";
+  const urlCategory = parseCategoryParam(searchParams.get("category_id"));
+  const urlPage = parsePositiveInt(searchParams.get("page"), 1);
 
-  const [searchInput, setSearchInput] = useState(initialSearch);
-  const [categoryId, setCategoryId] = useState(initialCategory);
-  const [page, setPage] = useState(initialPage);
+  const [searchInput, setSearchInput] = useState(urlSearch);
+  const [categoryId, setCategoryId] = useState(urlCategory);
+  const [page, setPage] = useState(urlPage);
 
   const debouncedSearch = useDebounce(searchInput, 350);
+  const prevDebouncedSearchRef = useRef(debouncedSearch);
+  const pushedQueriesRef = useRef<Set<string>>(new Set([searchParams.toString()]));
 
   const [locations, setLocations] = useState<RefillPoint[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Sync state only when URL changes externally (e.g., browser Back/Forward)
+  useEffect(() => {
+    const incomingQs = searchParams.toString();
+    if (pushedQueriesRef.current.has(incomingQs)) {
+      pushedQueriesRef.current.delete(incomingQs);
+      return;
+    }
+    setSearchInput(urlSearch);
+    setCategoryId(urlCategory);
+    setPage(urlPage);
+    prevDebouncedSearchRef.current = urlSearch;
+  }, [searchParams, urlSearch, urlCategory, urlPage]);
+
+  // Reset to page 1 only once debounced search actually changes
+  useEffect(() => {
+    if (prevDebouncedSearchRef.current !== debouncedSearch) {
+      prevDebouncedSearchRef.current = debouncedSearch;
+      setPage(1);
+    }
+  }, [debouncedSearch]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -55,6 +89,8 @@ function ExploreContent() {
       if (nextCategory) params.set("category_id", nextCategory);
       if (nextPage > 1) params.set("page", String(nextPage));
       const qs = params.toString();
+      if (qs === window.location.search.replace(/^\?/, "")) return;
+      pushedQueriesRef.current.add(qs);
       router.replace(qs ? `/explore?${qs}` : "/explore", { scroll: false });
     },
     [router]
@@ -69,6 +105,8 @@ function ExploreContent() {
           {
             search: debouncedSearch.trim() || undefined,
             category_id: categoryId || undefined,
+            is_active: true,
+            is_verified: true,
             page,
             per_page: 9,
           },
@@ -80,7 +118,9 @@ function ExploreContent() {
         if (err instanceof DOMException && err.name === "AbortError") return;
         setError(getErrorMessage(err));
       } finally {
-        setLoading(false);
+        if (!signal?.aborted) {
+          setLoading(false);
+        }
       }
     },
     [debouncedSearch, categoryId, page]
@@ -123,14 +163,12 @@ function ExploreContent() {
           </p>
         </div>
 
-        <Link href="/map">
-          <Button
-            variant="outline"
-            size="sm"
-            leftIcon={<MapIcon className="h-4 w-4 text-brand" />}
-          >
-            Tampilan Peta
-          </Button>
+        <Link
+          href="/map"
+          className={buttonClassName({ variant: "outline", size: "sm" })}
+        >
+          <MapIcon className="h-4 w-4 text-brand" aria-hidden="true" />
+          Tampilan Peta
         </Link>
       </div>
 
@@ -144,10 +182,7 @@ function ExploreContent() {
           <input
             type="search"
             value={searchInput}
-            onChange={(e) => {
-              setSearchInput(e.target.value);
-              setPage(1);
-            }}
+            onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Cari nama stasiun atau alamat..."
             aria-label="Cari nama stasiun atau alamat"
             className="rf-control h-10 pr-3 pl-9 text-sm"

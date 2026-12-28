@@ -7,6 +7,7 @@ export const userService = {
       method: "GET",
       params: {
         search: query.search,
+        role: query.role,
         page: query.page,
         per_page: query.per_page,
       },

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { PlusCircle, ArrowRight, FileText, MapPin } from "lucide-react";
 import { UserShell } from "@/components/layout/UserShell";
-import { Button } from "@/components/ui/Button";
+import { buttonClassName } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { ReportStatusBadge } from "@/components/ui/Badge";
 import { EmptyState, ErrorState, LoadingBlock } from "@/components/ui/States";
@@ -16,48 +16,62 @@ import { formatDate } from "@/lib/utils";
 import type { Report } from "@/types";
 
 export default function UserDashboardPage() {
-  const { user } = useAuth();
+  const { user, isAuthenticated, isAdmin, isLoading: authLoading } = useAuth();
   const [reports, setReports] = useState<Report[]>([]);
+  const [counts, setCounts] = useState({
+    total: 0,
+    pending: 0,
+    in_progress: 0,
+    resolved: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadReports = useCallback(async () => {
+  const loadReports = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await reportService.list({ page: 1, per_page: 50 });
-      setReports(res.data);
+      const [recentRes, pendingRes, inProgressRes, resolvedRes] = await Promise.all([
+        reportService.list({ page: 1, per_page: 5 }, signal),
+        reportService.list({ status: "pending", page: 1, per_page: 1 }, signal),
+        reportService.list({ status: "in_progress", page: 1, per_page: 1 }, signal),
+        reportService.list({ status: "resolved", page: 1, per_page: 1 }, signal),
+      ]);
+      setReports(recentRes.data);
+      setCounts({
+        total: recentRes.meta.total,
+        pending: pendingRes.meta.total,
+        in_progress: inProgressRes.meta.total,
+        resolved: resolvedRes.meta.total,
+      });
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setError(getErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    void loadReports();
-  }, [loadReports]);
-
-  const counts = {
-    total: reports.length,
-    pending: reports.filter((r) => r.status === "pending").length,
-    in_progress: reports.filter((r) => r.status === "in_progress").length,
-    resolved: reports.filter((r) => r.status === "resolved").length,
-  };
+    if (authLoading || !isAuthenticated) return;
+    const controller = new AbortController();
+    void loadReports(controller.signal);
+    return () => controller.abort();
+  }, [authLoading, isAuthenticated, loadReports]);
 
   return (
     <UserShell
       title={`Halo, ${user?.name || "Pengguna"}`}
       description="Pantau riwayat laporan kondisi lokasi dan status tindak lanjut dari admin."
       actions={
-        <Link href="/reports/create">
-          <Button
-            variant="primary"
-            size="sm"
-            leftIcon={<PlusCircle className="h-4 w-4" />}
-          >
-            Buat Laporan
-          </Button>
+        <Link
+          href="/reports/create"
+          className={buttonClassName({ variant: "primary", size: "sm" })}
+        >
+          <PlusCircle className="h-4 w-4" aria-hidden="true" />
+          Buat Laporan
         </Link>
       }
     >
@@ -75,7 +89,7 @@ export default function UserDashboardPage() {
           >
             <p className="text-xs font-medium text-ink-muted">{item.label}</p>
             <p className={`mt-1.5 font-display text-3xl font-semibold ${item.tone}`}>
-              {loading ? "—" : item.value}
+              {loading || error ? "—" : item.value}
             </p>
           </div>
         ))}
@@ -84,9 +98,11 @@ export default function UserDashboardPage() {
       {/* Recent Reports */}
       <Card className="mt-6">
         <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-ink">Laporan Terbaru Anda</h2>
+          <h2 className="text-sm font-semibold text-ink">
+            {isAdmin ? "Laporan Terbaru Sistem" : "Laporan Terbaru Anda"}
+          </h2>
           <Link
-            href="/my-reports"
+            href={isAdmin ? "/admin/reports" : "/my-reports"}
             className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
           >
             Kelola Semua Laporan
@@ -101,7 +117,7 @@ export default function UserDashboardPage() {
             <ErrorState
               title="Laporan belum dapat dimuat"
               message={error}
-              onRetry={loadReports}
+              onRetry={() => void loadReports()}
             />
           ) : reports.length === 0 ? (
             <EmptyState
@@ -109,10 +125,11 @@ export default function UserDashboardPage() {
               title="Belum ada laporan yang dikirim"
               description="Jika Anda menemukan fasilitas isi ulang yang rusak, habis air, atau datanya tidak sesuai, kirim laporan untuk membantu pengguna lain."
               action={
-                <Link href="/reports/create">
-                  <Button variant="primary" size="sm">
-                    Buat Laporan Pertama
-                  </Button>
+                <Link
+                  href="/reports/create"
+                  className={buttonClassName({ variant: "primary", size: "sm" })}
+                >
+                  Buat Laporan Pertama
                 </Link>
               }
             />

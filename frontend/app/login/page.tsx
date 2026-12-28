@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, ArrowRight, AlertCircle } from "lucide-react";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { Button } from "@/components/ui/Button";
@@ -12,10 +12,18 @@ import { useToast } from "@/contexts/ToastContext";
 import { ApiError } from "@/services/api";
 import { extractFirstValidationError } from "@/lib/utils";
 
-export default function LoginPage() {
+function resolveSafeNextPath(raw: string | null): string | null {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return null;
+  if (raw.startsWith("/login") || raw.startsWith("/register")) return null;
+  return raw;
+}
+
+function LoginFormContent() {
   const router = useRouter();
-  const { login } = useAuth();
+  const searchParams = useSearchParams();
+  const { login, isAuthenticated, isAdmin, isLoading } = useAuth();
   const toast = useToast();
+  const nextPath = resolveSafeNextPath(searchParams.get("next"));
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -23,6 +31,18 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      const target =
+        nextPath && (isAdmin || !nextPath.startsWith("/admin"))
+          ? nextPath
+          : isAdmin
+            ? "/admin"
+            : "/dashboard";
+      router.replace(target);
+    }
+  }, [isLoading, isAuthenticated, isAdmin, nextPath, router]);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -41,17 +61,17 @@ export default function LoginPage() {
     try {
       const user = await login({ email: email.trim(), password });
       toast.success("Berhasil masuk", `Selamat datang, ${user.name}.`);
-      router.push(user.role === "admin" ? "/admin" : "/dashboard");
+      const target =
+        nextPath && (user.role === "admin" || !nextPath.startsWith("/admin"))
+          ? nextPath
+          : user.role === "admin"
+            ? "/admin"
+            : "/dashboard";
+      router.push(target);
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.errors) setFieldErrors(err.errors);
-        if (err.status === 404) {
-          setFormError(
-            "Endpoint login (/api/login) belum tersedia pada server backend. Pastikan modul autentikasi backend sudah digabungkan dan berjalan."
-          );
-        } else {
-          setFormError(err.message);
-        }
+        setFormError(err.message);
       } else {
         setFormError("Gagal masuk. Silakan coba kembali.");
       }
@@ -194,5 +214,13 @@ export default function LoginPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
+      <LoginFormContent />
+    </Suspense>
   );
 }
