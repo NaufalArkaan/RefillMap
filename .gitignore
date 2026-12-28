@@ -2,8 +2,11 @@
 .env
 .env.*
 !.env.example
+!.env.production.example
 !backend/.env.example
+!backend/.env.production.example
 !frontend/.env.example
+!frontend/.env.production.example
 
 # OS & Editor files
 .DS_Store

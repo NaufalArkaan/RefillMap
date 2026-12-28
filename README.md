@@ -1,101 +1,237 @@
-# RefillMap
+# RefillMap — Water Refill Station Directory
 
-Aplikasi web direktori titik isi ulang air minum (**Water Refill Station Directory**) berbasis peta interaktif dengan arsitektur terpisah antara **Laravel 12 RESTful API** (backend) dan **Next.js App Router** (frontend).
+**RefillMap** adalah aplikasi web direktori titik isi ulang air minum (**Water Refill Station Directory**) berbasis peta interaktif yang membantu masyarakat menemukan stasiun isi ulang air minum terverifikasi di sekitar mereka, sekaligus melaporkan kondisi aktual fasilitas di lapangan.
+
+Aplikasi dibangun dengan arsitektur terpisah antara **Next.js App Router** (frontend) dan **Laravel 12 RESTful API** (backend) yang terhubung ke database **MySQL 8.0**.
 
 ---
 
-## Struktur Repository
+## 1. Fitur Utama
+
+### Pengunjung Publik (Guest)
+- **Landing Page Editorial:** Ringkasan jumlah lokasi aktif & kategori secara langsung dari API, pencarian cepat, kartu rekomendasi, serta pratinjau peta interaktif.
+- **Direktori Lokasi (`/explore`):** Pencarian real-time (debounced), filter kategori, dan pagination sisi server tanpa reload halaman.
+- **Detail Lokasi (`/locations/[id]`):** Informasi lengkap kategori, alamat, jam operasional, fasilitas, salin koordinat, tautan arah Google Maps & OpenStreetMap, serta peta titik lokasi.
+- **Peta Interaktif (`/map`):** Visualisasi seluruh titik aktif & terverifikasi berbasis **Leaflet + OpenStreetMap**, klik marker/daftar untuk membuka popup, fitur **Lokasi Saya** (opsional), dan fallback daftar bila tile gagal dimuat.
+
+### Pengguna Terdaftar (User)
+- **Autentikasi Sanctum:** Registrasi publik (role otomatis `user`), login, profil akun (`/profile`), dan logout dengan pencabutan token aktif.
+- **Dasbor & Pelaporan Kondisi (`/dashboard`, `/reports/create`, `/my-reports`):** Mengirim laporan kondisi fasilitas (dengan opsi unggah foto hingga 2 MB), memantau status peninjauan (`pending`, `in_progress`, `resolved`, `rejected`) beserta catatan admin, serta mengubah/menghapus laporan selama masih berstatus `pending`.
+
+### Administrator (Admin)
+- **Dasbor Statistik (`/admin`):** Statistik aktual MySQL (total lokasi, kategori, pengguna, total laporan, laporan pending), sebaran lokasi per kategori, dan antrean laporan menunggu.
+- **Manajemen Lokasi (`/admin/locations`):** CRUD penuh secara asynchronous, pemilihan koordinat via peta interaktif (`CoordinatePicker`), unggah/hapus foto, pengelolaan fasilitas, serta pengaturan status aktif & verifikasi.
+- **Manajemen Kategori (`/admin/categories`):** CRUD kategori dengan proteksi relasi (`409 Conflict` bila masih dipakai lokasi).
+- **Manajemen Laporan (`/admin/reports`):** Peninjauan semua laporan dengan filter status, jenis laporan, pencarian, serta pembaruan status dan catatan admin.
+- **Direktori Pengguna (`/admin/users`):** Daftar pengguna dengan pencarian, filter peran, dan jumlah laporan.
+
+---
+
+## 2. Technology Stack
+
+| Layer | Teknologi |
+|---|---|
+| **Frontend** | Next.js `15.3.4` (App Router), React `19`, TypeScript `5.8`, Tailwind CSS `4`, Fetch API, Leaflet `1.9`, React-Leaflet `5`, Lucide React |
+| **Backend** | Laravel `12.x`, PHP `8.3` (`>= 8.2`), Laravel Sanctum `4.5`, Eloquent ORM, Laravel Form Request & Policy, Laravel Pint |
+| **Database** | MySQL `8.0+` (`utf8mb4_unicode_ci`), phpMyAdmin |
+| **Peta & Tile** | OpenStreetMap Tile Service |
+
+---
+
+## 3. System Architecture
+
+```mermaid
+flowchart LR
+    Client["Browser (Mobile / Tablet / Desktop)"] --> FE["Frontend: Next.js 15 App Router\nTypeScript + Tailwind v4 + Leaflet"]
+    FE -->|"REST JSON / multipart + Bearer Token"| BE["Backend: Laravel 12 REST API\nSanctum + RBAC + Policies"]
+    FE -->|"Map Tiles"| OSM["OpenStreetMap"]
+    BE -->|"Eloquent ORM"| DB["MySQL 8.0\n(refillmap)"]
+    BE -->|"Public Disk"| Media["storage/app/public\n(/storage symlink)"]
+```
+
+Seluruh operasi CRUD berjalan secara asynchronous melalui Fetch API (`frontend/services/*`) tanpa mengakses database langsung dari frontend. Dokumentasi arsitektur & deployment lengkap tersedia pada [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md).
+
+---
+
+## 4. Entity Relationship Diagram (ERD)
+
+```mermaid
+erDiagram
+    USERS ||--o{ REPORTS : creates
+    CATEGORIES ||--o{ REFILL_POINTS : classifies
+    REFILL_POINTS ||--o{ REPORTS : receives
+
+    USERS {
+        bigint id PK
+        varchar name
+        varchar email UK
+        varchar password
+        enum role
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    CATEGORIES {
+        bigint id PK
+        varchar name UK
+        varchar slug UK
+        text description
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    REFILL_POINTS {
+        bigint id PK
+        bigint category_id FK
+        varchar name
+        varchar slug UK
+        text description
+        text address
+        decimal latitude
+        decimal longitude
+        varchar operating_hours
+        json facilities
+        varchar image
+        boolean is_active
+        boolean is_verified
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    REPORTS {
+        bigint id PK
+        bigint user_id FK
+        bigint refill_point_id FK
+        enum report_type
+        text description
+        varchar photo
+        enum status
+        text admin_note
+        timestamp created_at
+        timestamp updated_at
+    }
+```
+
+Semua Foreign Key menggunakan aturan `ON DELETE RESTRICT` & `ON UPDATE CASCADE` untuk mencegah penghapusan kategori/lokasi/pengguna yang masih memiliki relasi aktif. Spesifikasi ERD lengkap: [docs/RefillMap_ERD_API_Specification.md](docs/RefillMap_ERD_API_Specification.md).
+
+---
+
+## 5. Struktur Repository
 
 ```text
 RefillMap/
-├── backend/                                        # Laravel 12.x RESTful API (MySQL + Sanctum)
+├── backend/                                        # Laravel 12 RESTful API (MySQL + Sanctum)
 ├── frontend/                                       # Next.js 15 App Router (TypeScript + Tailwind + Leaflet)
-├── docs/                                           # Dokumentasi teknis arsitektur & REST API
-│   ├── BACKEND_AND_CORE_API.md
-│   ├── AUTH_REPORTS_AND_ADMIN_API.md
-│   └── FRONTEND_ARCHITECTURE.md
-├── RefillMap — System Core Specification & Master Prompt.md
-├── RefillMap_ERD_API_Specification.md
+├── docs/
+│   ├── SYSTEM_SPECIFICATION.md                     # Spesifikasi inti sistem RefillMap
+│   ├── RefillMap_ERD_API_Specification.md          # Kontrak ERD & RESTful API bersama
+│   ├── API_DOCUMENTATION.md                        # Referensi terpadu 22 endpoint API
+│   ├── SYSTEM_ARCHITECTURE.md                      # Arsitektur sistem & panduan deployment produksi
+│   ├── TESTING_REPORT.md                           # Laporan audit, E2E, keamanan & responsif QA
+│   ├── BACKEND_AND_CORE_API.md                     # Dokumentasi detail Core API (Refill Points & Categories)
+│   ├── AUTH_REPORTS_AND_ADMIN_API.md               # Dokumentasi detail Auth, Reports, Users & Stats
+│   ├── FRONTEND_ARCHITECTURE.md                    # Dokumentasi struktur frontend & design system
+│   ├── MAP_INTEGRATION.md                          # Dokumentasi integrasi Leaflet & CoordinatePicker
+│   └── screenshots/                                # Screenshot hasil verifikasi aplikasi
 └── README.md
 ```
 
 ---
 
-## Prasyarat Sistem (Backend)
+## 6. Prasyarat Instalasi
 
-- **PHP** `>= 8.2` (teruji pada PHP `8.3.33`) dengan ekstensi: `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `intl`, `json`, `curl`, `xml`, `zip`
-- **Composer** `>= 2.x` (teruji pada Composer `2.10.3`)
-- **MySQL** `>= 8.0` (teruji pada MySQL `8.0.30` via Laragon; dapat dikelola dengan phpMyAdmin)
-- **Framework**: Laravel `12.x` (`laravel/framework v12.78.0`) + Laravel Sanctum `^4.5`
-
----
-
-## Instalasi & Setup Backend
-
-1. **Masuk ke direktori backend dan instal dependency:**
-
-   ```bash
-   cd backend
-   composer install
-   ```
-
-2. **Salin file environment dan generate application key:**
-
-   ```bash
-   cp .env.example .env
-   php artisan key:generate
-   ```
-
-3. **Buat database MySQL** (melalui phpMyAdmin atau MySQL CLI):
-
-   ```sql
-   CREATE DATABASE IF NOT EXISTS refillmap CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   CREATE DATABASE IF NOT EXISTS refillmap_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   ```
-
-4. **Konfigurasi `.env`** (sesuaikan kredensial MySQL lokal dan origin frontend):
-
-   ```env
-   APP_NAME=RefillMap
-   APP_ENV=local
-   APP_DEBUG=true
-   APP_URL=http://localhost:8000
-
-   DB_CONNECTION=mysql
-   DB_HOST=127.0.0.1
-   DB_PORT=3306
-   DB_DATABASE=refillmap
-   DB_USERNAME=root
-   DB_PASSWORD=
-
-   FRONTEND_URL=http://localhost:3000
-   CORS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
-   SANCTUM_TOKEN_EXPIRATION=1440
-   ```
-
-5. **Jalankan migration dan seeder:**
-
-   ```bash
-   php artisan migrate
-   php artisan db:seed
-   php artisan storage:link
-   ```
-
-   > Seeder bersifat **idempotent** sehingga aman dijalankan ulang tanpa menduplikasi data akun, kategori, lokasi demo, maupun laporan.
-
-6. **Jalankan server backend:**
-
-   ```bash
-   php artisan serve --host=127.0.0.1 --port=8000
-   ```
-
-   API tersedia di `http://localhost:8000/api`.
+- **PHP** `>= 8.2` (teruji PHP `8.3.37`) dengan ekstensi: `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `intl`, `json`, `curl`, `xml`, `zip`
+- **Composer** `>= 2.x`
+- **Node.js** `>= 22.18` (teruji `v24.21.0`) & **npm** `>= 10.x`
+- **MySQL** `>= 8.0` (misalnya melalui Laragon / XAMPP / MySQL Server + phpMyAdmin)
 
 ---
 
-## Akun Development & Pengujian
+## 7. Konfigurasi MySQL
 
-> **PERINGATAN:** Akun berikut khusus untuk **local development dan pengujian** saja. Jangan pernah menggunakan kredensial ini di environment produksi.
+Buat dua database MySQL (via phpMyAdmin atau MySQL CLI) — satu untuk aplikasi utama dan satu database terpisah untuk automated testing PHPUnit:
+
+```sql
+CREATE DATABASE IF NOT EXISTS refillmap CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS refillmap_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+---
+
+## 8. Cara Menjalankan Backend (Laravel)
+
+```bash
+cd backend
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+php artisan db:seed
+php artisan storage:link
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+Server API aktif pada **`http://localhost:8000/api`**.  
+> Seeder bersifat **idempotent** sehingga aman dijalankan ulang tanpa menduplikasi data akun, kategori, lokasi, maupun laporan.
+
+---
+
+## 9. Cara Menjalankan Frontend (Next.js)
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Atau untuk menjalankan production build secara lokal:
+
+```bash
+cd frontend
+npm run build
+npm run start
+```
+
+Aplikasi web aktif pada **`http://localhost:3000`**.
+
+---
+
+## 10. Environment Variables
+
+### Backend (`backend/.env` — lihat `backend/.env.example` & `backend/.env.production.example`)
+```env
+APP_NAME=RefillMap
+APP_ENV=local
+APP_DEBUG=true
+APP_URL=http://localhost:8000
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=refillmap
+DB_USERNAME=root
+DB_PASSWORD=
+
+FRONTEND_URL=http://localhost:3000
+CORS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+SANCTUM_TOKEN_EXPIRATION=1440
+FILESYSTEM_DISK=public
+```
+
+### Frontend (`frontend/.env.local` — lihat `frontend/.env.example` & `frontend/.env.production.example`)
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8000/api
+NEXT_PUBLIC_BACKEND_URL=http://localhost:8000
+```
+
+> **Keamanan:** File `.env` dan `.env.local` diabaikan oleh `.gitignore`. Jangan pernah menyimpan password atau secret produksi ke dalam repository.
+
+---
+
+## 11. Akun Pengujian (Local Development Only)
+
+> **PERINGATAN:** Akun berikut dibuat oleh seeder khusus untuk **pengembangan lokal dan demonstrasi UAS**. Jangan pernah menggunakan kredensial ini pada environment produksi.
 
 | Role | Nama | Email | Password |
 |---|---|---|---|
@@ -104,35 +240,49 @@ RefillMap/
 | `user` | Syahrial Ramadhan | `syahrial@refillmap.local` | `Password123!` |
 | `user` | Farid Hidayat | `farid@refillmap.local` | `Password123!` |
 
-Data lokasi hasil seeder ditandai dengan label `[Data Demo Pengujian]` dan bukan lokasi lapangan nyata yang telah diverifikasi.
+---
+
+## 12. Ringkasan API Documentation
+
+Base URL: `http://localhost:8000/api` (seluruh 22 endpoint terdokumentasi rinci di [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md)).
+
+| Modul | Endpoint Utama | Akses |
+|---|---|---|
+| **Auth** | `POST /register`, `POST /login`, `POST /logout`, `GET /user` | Guest / Authenticated |
+| **Refill Points** | `GET /refill-points`, `GET /refill-points/{id}`, `POST`, `PUT`, `DELETE` | Publik (`GET`) / Admin (`CUD`) |
+| **Categories** | `GET /categories`, `GET /categories/{id}`, `POST`, `PUT`, `DELETE` | Publik (`GET`) / Admin (`CUD`) |
+| **Reports** | `GET /reports`, `GET /reports/{id}`, `POST`, `PUT`, `DELETE`, `PATCH /reports/{id}/status` | User (milik sendiri) / Admin |
+| **Users & Stats** | `GET /users`, `GET /dashboard/stats` | Admin Only |
 
 ---
 
-## Menjalankan Automated Testing & Code Quality
-
-Automated testing dikonfigurasi di `backend/phpunit.xml` agar **selalu menggunakan database terpisah `refillmap_test`** (`force="true"`), sehingga data development di `refillmap` tidak pernah terhapus saat pengujian berjalan.
+## 13. Pengujian & Verifikasi Kualitas
 
 ```bash
+# Backend: PHPUnit Feature & Unit Tests (menggunakan database terpisah refillmap_test)
 cd backend
-
-# Jalankan seluruh PHPUnit Feature & Unit tests
 php artisan test
-
-# Periksa standar formatting kode (Laravel Pint)
 ./vendor/bin/pint --test
-
-# Periksa status migration dan daftar route API
-php artisan migrate:status
 php artisan route:list --path=api
+
+# Frontend: TypeScript, ESLint, Unit Tests & Production Build
+cd frontend
+npx tsc --noEmit
+npm run lint
+npm test
+npm run build
 ```
+
+Hasil pengujian lengkap (42/42 PHPUnit tests, 19/19 Live E2E API & Security checks, 19/19 Chromium Browser & 6-Viewport Responsive QA) terdokumentasi di [docs/TESTING_REPORT.md](docs/TESTING_REPORT.md).
 
 ---
 
-## Dokumentasi Lanjutan
+## 14. Screenshot Aplikasi
 
-- [Dokumentasi Backend & Core API](docs/BACKEND_AND_CORE_API.md) — detail arsitektur, skema database, spesifikasi request/response Core API (`Refill Points` & `Categories`), query parameter, dan error handling.
-- [Dokumentasi Autentikasi, Otorisasi, Pelaporan, Pengguna & Dashboard API](docs/AUTH_REPORTS_AND_ADMIN_API.md) — spesifikasi endpoint `Auth`, `Reports` (termasuk upload foto & `ReportPolicy`), `Users`, `Dashboard Stats`, serta checklist pengujian Postman / Thunder Client.
-- [Dokumentasi Arsitektur Frontend & Design System](docs/FRONTEND_ARCHITECTURE.md) — struktur Next.js App Router, design system, service layer API, dan integrasi peta Leaflet.
-- [Dokumentasi Integrasi Peta](docs/MAP_INTEGRATION.md) — komponen Leaflet/React-Leaflet, pemilih koordinat admin, geolocation, fallback, dan hasil pengujian.
-- [RefillMap — ERD & RESTful API Specification](RefillMap_ERD_API_Specification.md) — kontrak ERD dan API utama seluruh aplikasi.
-- [RefillMap — System Core Specification](RefillMap%20—%20System%20Core%20Specification%20%26%20Master%20Prompt.md) — spesifikasi menyeluruh sistem RefillMap.
+| Landing Page (Desktop 1440×900) | Peta Interaktif Leaflet & Popup (1440×900) |
+|---|---|
+| ![Landing Page Desktop](docs/screenshots/landing-desktop.png) | ![Peta Interaktif Desktop](docs/screenshots/map-desktop.png) |
+
+| Dasbor Administrator (1440×900) | Tampilan Mobile Responsif (375×812) |
+|---|---|
+| ![Dasbor Admin](docs/screenshots/admin-dashboard.png) | ![Landing Mobile](docs/screenshots/landing-mobile.png) |
