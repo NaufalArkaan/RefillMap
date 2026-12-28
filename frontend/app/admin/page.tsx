@@ -13,9 +13,10 @@ import {
 } from "lucide-react";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
+import { buttonClassName } from "@/components/ui/Button";
 import { ReportStatusBadge } from "@/components/ui/Badge";
 import { ErrorState, LoadingBlock } from "@/components/ui/States";
+import { useAuth } from "@/contexts/AuthContext";
 import { dashboardService } from "@/services/dashboard.service";
 import { categoryService } from "@/services/category.service";
 import { reportService } from "@/services/report.service";
@@ -25,21 +26,28 @@ import { formatDate } from "@/lib/utils";
 import type { Category, DashboardStats, Report } from "@/types";
 
 export default function AdminDashboardPage() {
+  const { isAdmin, isLoading: authLoading } = useAuth();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [pendingReports, setPendingReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [categoriesError, setCategoriesError] = useState<string | null>(null);
+  const [reportsError, setReportsError] = useState<string | null>(null);
 
-  const loadDashboard = useCallback(async () => {
+  const loadDashboard = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
+    setCategoriesError(null);
+    setReportsError(null);
     try {
       const [statsRes, catRes, reportRes] = await Promise.allSettled([
-        dashboardService.getStats(),
-        categoryService.list({ per_page: 20 }),
-        reportService.list({ status: "pending", page: 1, per_page: 5 }),
+        dashboardService.getStats(signal),
+        categoryService.list({ per_page: 20 }, signal),
+        reportService.list({ status: "pending", page: 1, per_page: 5 }, signal),
       ]);
+
+      if (signal?.aborted) return;
 
       if (statsRes.status === "fulfilled") {
         setStats(statsRes.value.data);
@@ -49,19 +57,28 @@ export default function AdminDashboardPage() {
 
       if (catRes.status === "fulfilled") {
         setCategories(catRes.value.data);
+      } else {
+        setCategoriesError(getErrorMessage(catRes.reason));
       }
 
       if (reportRes.status === "fulfilled") {
         setPendingReports(reportRes.value.data);
+      } else {
+        setReportsError(getErrorMessage(reportRes.reason));
       }
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    void loadDashboard();
-  }, [loadDashboard]);
+    if (authLoading || !isAdmin) return;
+    const controller = new AbortController();
+    void loadDashboard(controller.signal);
+    return () => controller.abort();
+  }, [authLoading, isAdmin, loadDashboard]);
 
   const maxCatCount = Math.max(
     1,
@@ -73,14 +90,12 @@ export default function AdminDashboardPage() {
       title="Ringkasan Sistem"
       description="Statistik aktual direktori, kategori, pengguna, dan laporan masuk."
       actions={
-        <Link href="/admin/locations">
-          <Button
-            variant="primary"
-            size="sm"
-            leftIcon={<Plus className="h-3.5 w-3.5" />}
-          >
-            Kelola Lokasi
-          </Button>
+        <Link
+          href="/admin/locations"
+          className={buttonClassName({ variant: "primary", size: "sm" })}
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          Kelola Lokasi
         </Link>
       }
     >
@@ -92,7 +107,7 @@ export default function AdminDashboardPage() {
             <ErrorState
               title="Statistik dashboard belum tersedia"
               message={error}
-              onRetry={loadDashboard}
+              onRetry={() => void loadDashboard()}
             />
           )}
 
@@ -173,7 +188,11 @@ export default function AdminDashboardPage() {
                 </Link>
               </CardHeader>
               <CardBody>
-                {categories.length === 0 ? (
+                {categoriesError ? (
+                  <p className="py-6 text-center text-xs text-danger">
+                    Gagal memuat kategori: {categoriesError}
+                  </p>
+                ) : categories.length === 0 ? (
                   <p className="py-6 text-center text-xs text-ink-muted">
                     Belum ada data kategori.
                   </p>
@@ -220,7 +239,11 @@ export default function AdminDashboardPage() {
                 </Link>
               </CardHeader>
               <CardBody>
-                {pendingReports.length === 0 ? (
+                {reportsError ? (
+                  <p className="py-8 text-center text-xs text-danger">
+                    Gagal memuat laporan: {reportsError}
+                  </p>
+                ) : pendingReports.length === 0 ? (
                   <p className="py-8 text-center text-xs text-ink-muted">
                     Tidak ada laporan menunggu peninjauan saat ini.
                   </p>

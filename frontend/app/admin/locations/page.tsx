@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   Plus,
   Search,
@@ -19,14 +19,19 @@ import { ConfirmDialog, Modal } from "@/components/ui/Modal";
 import { Pagination } from "@/components/ui/Pagination";
 import { EmptyState, ErrorState, LoadingBlock } from "@/components/ui/States";
 import { CoordinatePicker } from "@/components/map/CoordinatePicker";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useDebounce } from "@/hooks/useDebounce";
 import { locationService } from "@/services/location.service";
 import { categoryService } from "@/services/category.service";
 import { ApiError, getErrorMessage } from "@/services/api";
-import { COMMON_FACILITIES } from "@/lib/constants";
+import { COMMON_FACILITIES, FACILITY_LABELS } from "@/lib/constants";
 import { parseLatitude, parseLongitude } from "@/lib/geo";
-import { extractFirstValidationError, formatCoordinates } from "@/lib/utils";
+import {
+  extractFirstValidationError,
+  formatCoordinates,
+  resolveMediaUrl,
+} from "@/lib/utils";
 import type { Category, PaginationMeta, RefillPoint } from "@/types";
 
 interface LocationFormState {
@@ -41,6 +46,7 @@ interface LocationFormState {
   is_active: boolean;
   is_verified: boolean;
   image: File | null;
+  remove_image: boolean;
 }
 
 const EMPTY_FORM: LocationFormState = {
@@ -55,13 +61,16 @@ const EMPTY_FORM: LocationFormState = {
   is_active: true,
   is_verified: true,
   image: null,
+  remove_image: false,
 };
 
 export default function AdminLocationsPage() {
+  const { isAdmin, isLoading: authLoading } = useAuth();
   const toast = useToast();
 
   const [locations, setLocations] = useState<RefillPoint[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [categoriesError, setCategoriesError] = useState<string | null>(null);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
 
   const [searchInput, setSearchInput] = useState("");
@@ -71,6 +80,7 @@ export default function AdminLocationsPage() {
   const [page, setPage] = useState(1);
 
   const debouncedSearch = useDebounce(searchInput, 350);
+  const prevDebouncedSearchRef = useRef(debouncedSearch);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +88,7 @@ export default function AdminLocationsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<RefillPoint | null>(null);
   const [form, setForm] = useState<LocationFormState>(EMPTY_FORM);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [customFacility, setCustomFacility] = useState("");
   const [saving, setSaving] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
@@ -86,38 +97,79 @@ export default function AdminLocationsPage() {
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    categoryService
-      .list({ per_page: 50 })
-      .then((res) => setCategories(res.data))
-      .catch(() => {});
-  }, []);
-
-  const loadLocations = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await locationService.list({
-        search: debouncedSearch.trim() || undefined,
-        category_id: categoryFilter || undefined,
-        is_active: activeFilter || undefined,
-        is_verified: verifiedFilter || undefined,
-        page,
-        per_page: 10,
-      });
-      setLocations(res.data);
-      setMeta(res.meta);
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [debouncedSearch, categoryFilter, activeFilter, verifiedFilter, page]);
+    return () => {
+      if (imagePreview) URL.revokeObjectURL(imagePreview);
+    };
+  }, [imagePreview]);
 
   useEffect(() => {
-    void loadLocations();
-  }, [loadLocations]);
+    if (prevDebouncedSearchRef.current !== debouncedSearch) {
+      prevDebouncedSearchRef.current = debouncedSearch;
+      setPage(1);
+    }
+  }, [debouncedSearch]);
+
+  useEffect(() => {
+    if (authLoading || !isAdmin) return;
+    const controller = new AbortController();
+    setCategoriesError(null);
+    categoryService
+      .list({ per_page: 50 }, controller.signal)
+      .then((res) => setCategories(res.data))
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setCategoriesError(getErrorMessage(err));
+      });
+    return () => controller.abort();
+  }, [authLoading, isAdmin]);
+
+  const loadLocations = useCallback(
+    async (signal?: AbortSignal) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await locationService.list(
+          {
+            search: debouncedSearch.trim() || undefined,
+            category_id: categoryFilter || undefined,
+            is_active: activeFilter || undefined,
+            is_verified: verifiedFilter || undefined,
+            page,
+            per_page: 10,
+          },
+          signal
+        );
+        setLocations(res.data);
+        setMeta(res.meta);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setError(getErrorMessage(err));
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
+        }
+      }
+    },
+    [debouncedSearch, categoryFilter, activeFilter, verifiedFilter, page]
+  );
+
+  useEffect(() => {
+    if (authLoading || !isAdmin) return;
+    const controller = new AbortController();
+    void loadLocations(controller.signal);
+    return () => controller.abort();
+  }, [authLoading, isAdmin, loadLocations]);
+
+  const closeModal = () => {
+    if (saving) return;
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    setImagePreview(null);
+    setModalOpen(false);
+  };
 
   const openCreateModal = () => {
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    setImagePreview(null);
     setEditing(null);
     setForm({
       ...EMPTY_FORM,
@@ -129,6 +181,8 @@ export default function AdminLocationsPage() {
   };
 
   const openEditModal = (loc: RefillPoint) => {
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    setImagePreview(null);
     setEditing(loc);
     setForm({
       category_id: String(loc.category_id),
@@ -142,6 +196,7 @@ export default function AdminLocationsPage() {
       is_active: loc.is_active,
       is_verified: loc.is_verified,
       image: null,
+      remove_image: false,
     });
     setFieldErrors({});
     setCustomFacility("");
@@ -173,9 +228,17 @@ export default function AdminLocationsPage() {
         ...prev,
         image: ["Ukuran gambar maksimal 2 MB."],
       }));
+      event.target.value = "";
       return;
     }
-    setForm((prev) => ({ ...prev, image: file }));
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.image;
+      return next;
+    });
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    setImagePreview(file ? URL.createObjectURL(file) : null);
+    setForm((prev) => ({ ...prev, image: file, remove_image: false }));
   };
 
   const handleSubmit = async (event: FormEvent) => {
@@ -214,6 +277,7 @@ export default function AdminLocationsPage() {
         is_active: form.is_active,
         is_verified: form.is_verified,
         image: form.image || undefined,
+        remove_image: editing ? form.remove_image && !form.image : undefined,
       };
 
       if (editing) {
@@ -223,6 +287,8 @@ export default function AdminLocationsPage() {
         await locationService.create(payload);
         toast.success("Lokasi ditambahkan", form.name);
       }
+      if (imagePreview) URL.revokeObjectURL(imagePreview);
+      setImagePreview(null);
       setModalOpen(false);
       await loadLocations();
     } catch (err) {
@@ -242,7 +308,11 @@ export default function AdminLocationsPage() {
       await locationService.remove(deleteTarget.id);
       toast.success("Lokasi dihapus", deleteTarget.name);
       setDeleteTarget(null);
-      await loadLocations();
+      if (locations.length === 1 && page > 1) {
+        setPage((prev) => Math.max(1, prev - 1));
+      } else {
+        await loadLocations();
+      }
     } catch (err) {
       toast.error(
         err instanceof ApiError && err.status === 409
@@ -277,11 +347,9 @@ export default function AdminLocationsPage() {
           <input
             type="search"
             value={searchInput}
-            onChange={(e) => {
-              setSearchInput(e.target.value);
-              setPage(1);
-            }}
+            onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Cari nama atau alamat lokasi..."
+            aria-label="Cari nama atau alamat lokasi"
             className="rf-control h-10 pr-3 pl-9 text-sm"
           />
         </div>
@@ -338,7 +406,7 @@ export default function AdminLocationsPage() {
         <ErrorState
           title="Gagal memuat lokasi"
           message={error}
-          onRetry={loadLocations}
+          onRetry={() => void loadLocations()}
         />
       ) : locations.length === 0 ? (
         <EmptyState
@@ -473,16 +541,17 @@ export default function AdminLocationsPage() {
       {/* Create / Edit Modal */}
       <Modal
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={closeModal}
         title={editing ? "Edit Lokasi Refill" : "Tambah Lokasi Baru"}
         description="Klik peta untuk mengisi koordinat latitude & longitude secara otomatis."
         size="xl"
+        preventClose={saving}
         footer={
           <>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setModalOpen(false)}
+              onClick={closeModal}
               disabled={saving}
             >
               Batal
@@ -520,7 +589,10 @@ export default function AdminLocationsPage() {
               label="Kategori"
               htmlFor="loc-category"
               required
-              error={extractFirstValidationError(fieldErrors, "category_id")}
+              error={
+                extractFirstValidationError(fieldErrors, "category_id") ||
+                (categoriesError ? `Kategori gagal dimuat: ${categoriesError}` : undefined)
+              }
             >
               <Select
                 id="loc-category"
@@ -653,13 +725,14 @@ export default function AdminLocationsPage() {
                         : "border-border bg-white text-ink-secondary hover:bg-surface-muted"
                     }`}
                   >
-                    {item}
+                    {FACILITY_LABELS[item] || item}
                   </button>
                 );
               })}
             </div>
             <div className="mt-2 flex gap-2">
               <Input
+                aria-label="Tambah fasilitas lain"
                 value={customFacility}
                 onChange={(e) => setCustomFacility(e.target.value)}
                 onKeyDown={(e) => {
@@ -701,15 +774,60 @@ export default function AdminLocationsPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
               label="Foto Lokasi (Opsional)"
+              htmlFor="loc-image"
               hint="JPG, PNG, atau WebP maks 2 MB."
               error={extractFirstValidationError(fieldErrors, "image")}
             >
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={handleImageChange}
-                className="block w-full text-xs text-ink-secondary file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-border-strong file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:file:bg-surface-muted"
-              />
+              <div className="space-y-2.5">
+                {imagePreview ? (
+                  <div className="relative overflow-hidden rounded-md border border-border">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={imagePreview}
+                      alt="Pratinjau foto lokasi baru"
+                      className="max-h-36 w-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        URL.revokeObjectURL(imagePreview);
+                        setImagePreview(null);
+                        setForm((p) => ({ ...p, image: null }));
+                      }}
+                      aria-label="Hapus pratinjau foto"
+                      className="absolute top-2 right-2 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white/95 text-ink shadow-sm hover:text-danger"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : editing &&
+                  resolveMediaUrl(editing.image) &&
+                  !form.remove_image ? (
+                  <div className="space-y-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={resolveMediaUrl(editing.image)!}
+                      alt={editing.name}
+                      className="max-h-36 w-full rounded-md border border-border object-cover"
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setForm((p) => ({ ...p, remove_image: true }))}
+                      className="text-danger hover:bg-danger-soft"
+                    >
+                      Hapus Foto Saat Ini
+                    </Button>
+                  </div>
+                ) : null}
+                <input
+                  id="loc-image"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleImageChange}
+                  className="block w-full text-xs text-ink-secondary file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-border-strong file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:file:bg-surface-muted"
+                />
+              </div>
             </Field>
 
             <div className="flex flex-wrap items-center gap-4 pt-5">

@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Flag, Eye } from "lucide-react";
+import { Flag, Eye, Search } from "lucide-react";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { Button } from "@/components/ui/Button";
 import { ReportStatusBadge } from "@/components/ui/Badge";
@@ -10,65 +10,112 @@ import { Field, Select, Textarea } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Pagination } from "@/components/ui/Pagination";
 import { EmptyState, ErrorState, LoadingBlock } from "@/components/ui/States";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { useDebounce } from "@/hooks/useDebounce";
 import { reportService } from "@/services/report.service";
-import { getErrorMessage } from "@/services/api";
+import { ApiError, getErrorMessage } from "@/services/api";
 import {
   REPORT_STATUS_LABELS,
   REPORT_STATUS_ORDER,
+  REPORT_TYPES,
   REPORT_TYPE_LABELS,
 } from "@/lib/constants";
-import { cn, formatDateTime, resolveMediaUrl } from "@/lib/utils";
-import type { PaginationMeta, Report, ReportStatus } from "@/types";
+import {
+  cn,
+  extractFirstValidationError,
+  formatDateTime,
+  resolveMediaUrl,
+} from "@/lib/utils";
+import type { PaginationMeta, Report, ReportStatus, ReportType } from "@/types";
+
+function parseStatusParam(raw: string | null): ReportStatus | "" {
+  if (!raw) return "";
+  return REPORT_STATUS_ORDER.includes(raw as ReportStatus)
+    ? (raw as ReportStatus)
+    : "";
+}
 
 function AdminReportsContent() {
   const searchParams = useSearchParams();
+  const { isAdmin, isLoading: authLoading } = useAuth();
   const toast = useToast();
 
-  const initialStatus = (searchParams.get("status") as ReportStatus | "") || "";
+  const initialStatus = parseStatusParam(searchParams.get("status"));
 
   const [reports, setReports] = useState<Report[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [statusFilter, setStatusFilter] = useState<ReportStatus | "">(initialStatus);
+  const [typeFilter, setTypeFilter] = useState<ReportType | "">("");
+  const [searchInput, setSearchInput] = useState("");
   const [page, setPage] = useState(1);
+  const debouncedSearch = useDebounce(searchInput, 350);
+  const prevDebouncedSearchRef = useRef(debouncedSearch);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [activeReport, setActiveReport] = useState<Report | null>(null);
+  const [activeImgError, setActiveImgError] = useState(false);
   const [nextStatus, setNextStatus] = useState<ReportStatus>("pending");
   const [adminNote, setAdminNote] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [updating, setUpdating] = useState(false);
 
-  const loadReports = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await reportService.list({
-        status: statusFilter || undefined,
-        page,
-        per_page: 10,
-      });
-      setReports(res.data);
-      setMeta(res.meta);
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (prevDebouncedSearchRef.current !== debouncedSearch) {
+      prevDebouncedSearchRef.current = debouncedSearch;
+      setPage(1);
     }
-  }, [statusFilter, page]);
+  }, [debouncedSearch]);
+
+  const loadReports = useCallback(
+    async (signal?: AbortSignal) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await reportService.list(
+          {
+            status: statusFilter || undefined,
+            report_type: typeFilter || undefined,
+            search: debouncedSearch.trim() || undefined,
+            page,
+            per_page: 10,
+          },
+          signal
+        );
+        setReports(res.data);
+        setMeta(res.meta);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setError(getErrorMessage(err));
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
+        }
+      }
+    },
+    [statusFilter, typeFilter, debouncedSearch, page]
+  );
 
   useEffect(() => {
-    void loadReports();
-  }, [loadReports]);
+    if (authLoading || !isAdmin) return;
+    const controller = new AbortController();
+    void loadReports(controller.signal);
+    return () => controller.abort();
+  }, [authLoading, isAdmin, loadReports]);
 
   const openInspect = (report: Report) => {
     setActiveReport(report);
+    setActiveImgError(false);
     setNextStatus(report.status);
     setAdminNote(report.admin_note || "");
+    setFieldErrors({});
   };
 
   const handleUpdateStatus = async () => {
     if (!activeReport) return;
+    setFieldErrors({});
     setUpdating(true);
     try {
       await reportService.updateStatus(activeReport.id, {
@@ -82,6 +129,9 @@ function AdminReportsContent() {
       setActiveReport(null);
       await loadReports();
     } catch (err) {
+      if (err instanceof ApiError && err.errors) {
+        setFieldErrors(err.errors);
+      }
       toast.error("Gagal memperbarui status", getErrorMessage(err));
     } finally {
       setUpdating(false);
@@ -90,6 +140,40 @@ function AdminReportsContent() {
 
   return (
     <>
+      <div className="mb-4 grid gap-3 rounded-lg border border-border bg-white p-4 sm:grid-cols-12">
+        <div className="relative sm:col-span-7">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Cari deskripsi, lokasi, atau pelapor..."
+            aria-label="Cari deskripsi, lokasi, atau pelapor"
+            className="rf-control h-10 pr-3 pl-9 text-sm"
+          />
+        </div>
+        <div className="sm:col-span-5">
+          <Select
+            aria-label="Filter jenis laporan"
+            value={typeFilter}
+            onChange={(e) => {
+              setTypeFilter(e.target.value as ReportType | "");
+              setPage(1);
+            }}
+          >
+            <option value="">Semua Jenis Laporan</option>
+            {REPORT_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {REPORT_TYPE_LABELS[t]}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
+
       <div className="mb-5 flex flex-wrap items-center gap-1.5">
         <button
           type="button"
@@ -132,7 +216,7 @@ function AdminReportsContent() {
         <ErrorState
           title="Gagal memuat laporan"
           message={error}
-          onRetry={loadReports}
+          onRetry={() => void loadReports()}
         />
       ) : reports.length === 0 ? (
         <EmptyState
@@ -244,6 +328,7 @@ function AdminReportsContent() {
             : undefined
         }
         size="lg"
+        preventClose={updating}
         footer={
           <>
             <Button
@@ -283,7 +368,7 @@ function AdminReportsContent() {
               </p>
             </div>
 
-            {resolveMediaUrl(activeReport.photo) && (
+            {resolveMediaUrl(activeReport.photo) && !activeImgError && (
               <div>
                 <p className="mb-1.5 text-xs font-semibold text-ink-muted uppercase">
                   Foto Pendukung
@@ -292,16 +377,23 @@ function AdminReportsContent() {
                 <img
                   src={resolveMediaUrl(activeReport.photo)!}
                   alt="Bukti laporan"
+                  onError={() => setActiveImgError(true)}
                   className="max-h-60 w-full rounded-md border border-border object-cover"
                 />
               </div>
             )}
 
-            <Field label="Perbarui Status" htmlFor="admin-report-status" required>
+            <Field
+              label="Perbarui Status"
+              htmlFor="admin-report-status"
+              required
+              error={extractFirstValidationError(fieldErrors, "status")}
+            >
               <Select
                 id="admin-report-status"
                 value={nextStatus}
                 onChange={(e) => setNextStatus(e.target.value as ReportStatus)}
+                hasError={Boolean(fieldErrors.status)}
               >
                 {REPORT_STATUS_ORDER.map((s) => (
                   <option key={s} value={s}>
@@ -315,12 +407,14 @@ function AdminReportsContent() {
               label="Catatan Admin"
               htmlFor="admin-report-note"
               hint="Catatan ini dapat dilihat oleh pengguna pelapor."
+              error={extractFirstValidationError(fieldErrors, "admin_note")}
             >
               <Textarea
                 id="admin-report-note"
                 rows={3}
                 value={adminNote}
                 onChange={(e) => setAdminNote(e.target.value)}
+                hasError={Boolean(fieldErrors.admin_note)}
                 placeholder="Contoh: Tim sedang mengecek kondisi keran lokasi tersebut."
               />
             </Field>

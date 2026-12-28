@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useId, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Button } from "./Button";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,7 @@ export function Modal({
   title,
   description,
   size = "md",
+  preventClose = false,
   children,
   footer,
 }: {
@@ -19,14 +20,17 @@ export function Modal({
   title: string;
   description?: string;
   size?: "sm" | "md" | "lg" | "xl";
+  preventClose?: boolean;
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const titleId = useId();
+
   useEffect(() => {
     if (!isOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !preventClose) onClose();
     };
 
     const previousOverflow = document.body.style.overflow;
@@ -37,7 +41,7 @@ export function Modal({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, preventClose]);
 
   if (!isOpen) return null;
 
@@ -53,11 +57,13 @@ export function Modal({
       className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="modal-title"
+      aria-labelledby={titleId}
     >
       <div
         className="fixed inset-0 bg-[#141a16]/50 transition-opacity"
-        onClick={onClose}
+        onClick={() => {
+          if (!preventClose) onClose();
+        }}
         aria-hidden="true"
       />
       <div
@@ -69,7 +75,7 @@ export function Modal({
         <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
           <div className="min-w-0">
             <h3
-              id="modal-title"
+              id={titleId}
               className="font-display text-lg font-semibold text-ink"
             >
               {title}
@@ -83,8 +89,9 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
+            disabled={preventClose}
             aria-label="Tutup dialog"
-            className="shrink-0 rounded-md p-1.5 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+            className="shrink-0 rounded-md p-1.5 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
           >
             <X className="h-4 w-4" />
           </button>
@@ -131,6 +138,7 @@ export function ConfirmDialog({
       onClose={onClose}
       title={title}
       size="sm"
+      preventClose={isLoading}
       footer={
         <>
           <Button variant="outline" size="sm" onClick={onClose} disabled={isLoading}>

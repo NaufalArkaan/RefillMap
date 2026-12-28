@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Menu, X, LogOut, LayoutDashboard, ShieldCheck, User as UserIcon } from "lucide-react";
 import { BrandMark } from "@/components/ui/BrandMark";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClassName } from "@/components/ui/Button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { cn } from "@/lib/utils";
@@ -113,15 +113,11 @@ export function Navbar() {
             </>
           ) : (
             <>
-              <Link href="/login">
-                <Button variant="ghost" size="sm">
-                  Masuk
-                </Button>
+              <Link href="/login" className={buttonClassName({ variant: "ghost", size: "sm" })}>
+                Masuk
               </Link>
-              <Link href="/register">
-                <Button variant="primary" size="sm">
-                  Daftar
-                </Button>
+              <Link href="/register" className={buttonClassName({ variant: "primary", size: "sm" })}>
+                Daftar
               </Link>
             </>
           )}
@@ -178,22 +174,35 @@ export function Navbar() {
                   {isAdmin ? "Panel Admin" : "Dasbor Saya"}
                 </Link>
                 {!isAdmin && (
-                  <Link
-                    href="/reports/create"
-                    onClick={() => setMobileOpen(false)}
-                    className="rounded-md px-3 py-2.5 text-sm font-medium text-ink-secondary hover:bg-surface-muted"
-                  >
-                    Buat Laporan
-                  </Link>
+                  <>
+                    <Link
+                      href="/my-reports"
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-md px-3 py-2.5 text-sm font-medium text-ink-secondary hover:bg-surface-muted"
+                    >
+                      Laporan Saya
+                    </Link>
+                    <Link
+                      href="/reports/create"
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-md px-3 py-2.5 text-sm font-medium text-ink-secondary hover:bg-surface-muted"
+                    >
+                      Buat Laporan
+                    </Link>
+                  </>
                 )}
                 <div className="my-2 border-t border-border" />
-                <div className="flex items-center justify-between px-3 py-1.5">
-                  <div className="min-w-0">
+                <div className="flex items-center justify-between gap-2 px-3 py-1.5">
+                  <Link
+                    href={isAdmin ? "/admin" : "/profile"}
+                    onClick={() => setMobileOpen(false)}
+                    className="min-w-0 flex-1 rounded-md py-1 transition-colors hover:text-brand"
+                  >
                     <p className="truncate text-sm font-semibold text-ink">
                       {user.name}
                     </p>
                     <p className="truncate text-xs text-ink-muted">{user.email}</p>
-                  </div>
+                  </Link>
                   <Button
                     variant="outline"
                     size="sm"
@@ -206,15 +215,19 @@ export function Navbar() {
               </>
             ) : (
               <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border pt-3">
-                <Link href="/login" onClick={() => setMobileOpen(false)}>
-                  <Button variant="outline" className="w-full">
-                    Masuk
-                  </Button>
+                <Link
+                  href="/login"
+                  onClick={() => setMobileOpen(false)}
+                  className={buttonClassName({ variant: "outline", className: "w-full" })}
+                >
+                  Masuk
                 </Link>
-                <Link href="/register" onClick={() => setMobileOpen(false)}>
-                  <Button variant="primary" className="w-full">
-                    Daftar
-                  </Button>
+                <Link
+                  href="/register"
+                  onClick={() => setMobileOpen(false)}
+                  className={buttonClassName({ variant: "primary", className: "w-full" })}
+                >
+                  Daftar
                 </Link>
               </div>
             )}

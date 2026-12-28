@@ -36,9 +36,22 @@ export function RefillMapMarker({
     const openPopup = () => marker.openPopup();
     // The container may have just become visible (mobile list -> map tab).
     map.invalidateSize({ animate: false });
+
+    const targetZoom = Math.max(map.getZoom(), FOCUS_ZOOM);
+    const currentCenter = map.getCenter();
+    const alreadyCentered =
+      Math.abs(currentCenter.lat - lat) < 1e-5 &&
+      Math.abs(currentCenter.lng - lng) < 1e-5 &&
+      map.getZoom() === targetZoom;
+
+    if (alreadyCentered) {
+      openPopup();
+      return;
+    }
+
     // Opening earlier would let the popup's auto-pan cancel this movement.
     map.once("moveend", openPopup);
-    map.setView([lat, lng], Math.max(map.getZoom(), FOCUS_ZOOM));
+    map.setView([lat, lng], targetZoom);
 
     return () => {
       map.off("moveend", openPopup);

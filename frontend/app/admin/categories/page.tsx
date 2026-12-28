@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Plus, Search, Pencil, Trash2, Tags } from "lucide-react";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { Button } from "@/components/ui/Button";
@@ -9,6 +9,7 @@ import { Field, Input, Textarea } from "@/components/ui/Input";
 import { ConfirmDialog, Modal } from "@/components/ui/Modal";
 import { Pagination } from "@/components/ui/Pagination";
 import { EmptyState, ErrorState, LoadingBlock } from "@/components/ui/States";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useDebounce } from "@/hooks/useDebounce";
 import { categoryService } from "@/services/category.service";
@@ -17,6 +18,7 @@ import { extractFirstValidationError } from "@/lib/utils";
 import type { Category, PaginationMeta } from "@/types";
 
 export default function AdminCategoriesPage() {
+  const { isAdmin, isLoading: authLoading } = useAuth();
   const toast = useToast();
 
   const [categories, setCategories] = useState<Category[]>([]);
@@ -24,6 +26,7 @@ export default function AdminCategoriesPage() {
   const [searchInput, setSearchInput] = useState("");
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebounce(searchInput, 350);
+  const prevDebouncedSearchRef = useRef(debouncedSearch);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -38,27 +41,46 @@ export default function AdminCategoriesPage() {
   const [deleteTarget, setDeleteTarget] = useState<Category | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const loadCategories = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await categoryService.list({
-        search: debouncedSearch.trim() || undefined,
-        page,
-        per_page: 15,
-      });
-      setCategories(res.data);
-      setMeta(res.meta);
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (prevDebouncedSearchRef.current !== debouncedSearch) {
+      prevDebouncedSearchRef.current = debouncedSearch;
+      setPage(1);
     }
-  }, [debouncedSearch, page]);
+  }, [debouncedSearch]);
+
+  const loadCategories = useCallback(
+    async (signal?: AbortSignal) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await categoryService.list(
+          {
+            search: debouncedSearch.trim() || undefined,
+            page,
+            per_page: 15,
+          },
+          signal
+        );
+        setCategories(res.data);
+        setMeta(res.meta);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setError(getErrorMessage(err));
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
+        }
+      }
+    },
+    [debouncedSearch, page]
+  );
 
   useEffect(() => {
-    void loadCategories();
-  }, [loadCategories]);
+    if (authLoading || !isAdmin) return;
+    const controller = new AbortController();
+    void loadCategories(controller.signal);
+    return () => controller.abort();
+  }, [authLoading, isAdmin, loadCategories]);
 
   const openCreateModal = () => {
     setEditing(null);
@@ -118,7 +140,11 @@ export default function AdminCategoriesPage() {
       await categoryService.remove(deleteTarget.id);
       toast.success("Kategori dihapus", deleteTarget.name);
       setDeleteTarget(null);
-      await loadCategories();
+      if (categories.length === 1 && page > 1) {
+        setPage((prev) => Math.max(1, prev - 1));
+      } else {
+        await loadCategories();
+      }
     } catch (err) {
       toast.error(
         err instanceof ApiError && err.status === 409
@@ -152,11 +178,9 @@ export default function AdminCategoriesPage() {
           <input
             type="search"
             value={searchInput}
-            onChange={(e) => {
-              setSearchInput(e.target.value);
-              setPage(1);
-            }}
+            onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Cari nama atau deskripsi kategori..."
+            aria-label="Cari nama atau deskripsi kategori"
             className="rf-control h-10 pr-3 pl-9 text-sm"
           />
         </div>
@@ -168,7 +192,7 @@ export default function AdminCategoriesPage() {
         <ErrorState
           title="Gagal memuat kategori"
           message={error}
-          onRetry={loadCategories}
+          onRetry={() => void loadCategories()}
         />
       ) : categories.length === 0 ? (
         <EmptyState
@@ -183,7 +207,7 @@ export default function AdminCategoriesPage() {
         />
       ) : (
         <>
-          <div className="overflow-hidden rounded-lg border border-border bg-white">
+          <div className="hidden overflow-hidden rounded-lg border border-border bg-white md:block">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-border bg-surface-muted/70 text-xs font-semibold tracking-wide text-ink-secondary uppercase">
@@ -241,6 +265,52 @@ export default function AdminCategoriesPage() {
             </div>
           </div>
 
+          {/* Mobile Cards */}
+          <div className="space-y-3 md:hidden">
+            {categories.map((cat) => (
+              <div
+                key={cat.id}
+                className="rounded-lg border border-border bg-white p-4"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink">{cat.name}</p>
+                    <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
+                      {cat.slug}
+                    </p>
+                  </div>
+                  <Badge variant="brand">
+                    {cat.refill_points_count ?? 0} lokasi
+                  </Badge>
+                </div>
+                {cat.description && (
+                  <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
+                    {cat.description}
+                  </p>
+                )}
+                <div className="mt-3 flex gap-2 border-t border-border pt-3">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openEditModal(cat)}
+                    leftIcon={<Pencil className="h-3.5 w-3.5" />}
+                  >
+                    Edit
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setDeleteTarget(cat)}
+                    className="text-danger hover:bg-danger-soft"
+                    leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                  >
+                    Hapus
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+
           {meta && (
             <Pagination meta={meta} onPageChange={setPage} className="mt-6" />
           )}
@@ -252,6 +322,7 @@ export default function AdminCategoriesPage() {
         onClose={() => setModalOpen(false)}
         title={editing ? "Edit Kategori" : "Tambah Kategori"}
         description="Slug URL akan dibuat secara otomatis oleh backend."
+        preventClose={saving}
         footer={
           <>
             <Button

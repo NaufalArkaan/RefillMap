@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import { MapPin, Clock, ArrowUpRight, CheckCircle2, Droplets } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
@@ -6,7 +9,8 @@ import { resolveMediaUrl, stripDemoTag } from "@/lib/utils";
 import type { RefillPoint } from "@/types";
 
 export function LocationCard({ location }: { location: RefillPoint }) {
-  const imageUrl = resolveMediaUrl(location.image);
+  const [imageError, setImageError] = useState(false);
+  const imageUrl = !imageError ? resolveMediaUrl(location.image) : null;
   const { clean: description, isDemo } = stripDemoTag(location.description);
   const facilities = Array.isArray(location.facilities) ? location.facilities : [];
 
@@ -21,6 +25,7 @@ export function LocationCard({ location }: { location: RefillPoint }) {
           <img
             src={imageUrl}
             alt={location.name}
+            onError={() => setImageError(true)}
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
           />
         ) : (
