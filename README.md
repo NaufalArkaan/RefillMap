@@ -2,7 +2,16 @@
 
 **RefillMap** adalah aplikasi web direktori titik isi ulang air minum (**Water Refill Station Directory**) berbasis peta interaktif yang membantu masyarakat menemukan stasiun isi ulang air minum terverifikasi di sekitar mereka, sekaligus melaporkan kondisi aktual fasilitas di lapangan.
 
-Aplikasi dibangun dengan arsitektur terpisah antara **Next.js App Router** (frontend) dan **Laravel 12 RESTful API** (backend) yang terhubung ke database **MySQL 8.0**.
+Aplikasi dibangun dengan arsitektur terpisah antara **Next.js App Router** (frontend) dan **Laravel 12 RESTful API** (backend) yang mendukung **MySQL 8.0** (lokal) serta **PostgreSQL 18 + S3 Object Storage** (produksi).
+
+### Live Deployment
+
+| Layanan | URL / Platform |
+|---|---|
+| **Aplikasi Web (Frontend)** | [https://refillmap.studenthub.my.id](https://refillmap.studenthub.my.id) *(Vercel)* |
+| **RESTful API (Backend)** | [https://refillmap-api.studenthub.my.id/api](https://refillmap-api.studenthub.my.id/api) *(Skalo Docker)* |
+| **Database Produksi** | PostgreSQL `18` *(Skalo Managed Database)* |
+| **Media Storage Produksi** | S3-Compatible Object Storage *(Skalo Object Storage)* |
 
 ---
 
@@ -31,9 +40,10 @@ Aplikasi dibangun dengan arsitektur terpisah antara **Next.js App Router** (fron
 
 | Layer | Teknologi |
 |---|---|
-| **Frontend** | Next.js `15.3.4` (App Router), React `19`, TypeScript `5.8`, Tailwind CSS `4`, Fetch API, Leaflet `1.9`, React-Leaflet `5`, Lucide React |
-| **Backend** | Laravel `12.x`, PHP `8.3` (`>= 8.2`), Laravel Sanctum `4.5`, Eloquent ORM, Laravel Form Request & Policy, Laravel Pint |
-| **Database** | MySQL `8.0+` (`utf8mb4_unicode_ci`), phpMyAdmin |
+| **Frontend** | Next.js `15.5.31` (App Router), React `19.1`, TypeScript `5.8`, Tailwind CSS `4`, Fetch API, Leaflet `1.9`, React-Leaflet `5`, Lucide React |
+| **Backend** | Laravel `12.x`, PHP `8.3` (`>= 8.2`), Laravel Sanctum `4.5`, Eloquent ORM, Flysystem S3 (`league/flysystem-aws-s3-v3`), Laravel Form Request & Policy |
+| **Database** | MySQL `8.0+` (lokal / Laragon / phpMyAdmin) & PostgreSQL `18` (produksi / Skalo) |
+| **Deployment & Media** | Vercel (Frontend), Skalo Docker + Apache (Backend), Skalo S3 Object Storage (Upload Gambar) |
 | **Peta & Tile** | OpenStreetMap Tile Service |
 
 ---
@@ -120,12 +130,14 @@ Semua Foreign Key menggunakan aturan `ON DELETE RESTRICT` & `ON UPDATE CASCADE` 
 
 ```text
 RefillMap/
-├── backend/                                        # Laravel 12 RESTful API (MySQL + Sanctum)
+├── Dockerfile                                      # Production Docker build untuk backend (Skalo)
+├── backend/                                        # Laravel 12 RESTful API (MySQL/PostgreSQL 18 + Sanctum + S3)
 ├── frontend/                                       # Next.js 15 App Router (TypeScript + Tailwind + Leaflet)
 ├── docs/
 │   ├── SYSTEM_SPECIFICATION.md                     # Spesifikasi inti sistem RefillMap
 │   ├── RefillMap_ERD_API_Specification.md          # Kontrak ERD & RESTful API bersama
-│   ├── API_DOCUMENTATION.md                        # Referensi terpadu 22 endpoint API
+│   ├── API_DOCUMENTATION.md                        # Referensi terpadu 23 endpoint API
+│   ├── postman/                                    # Koleksi Postman v2.1 & Environment (Local & Production)
 │   ├── SYSTEM_ARCHITECTURE.md                      # Arsitektur sistem & panduan deployment produksi
 │   ├── TESTING_REPORT.md                           # Laporan audit, E2E, keamanan & responsif QA
 │   ├── BACKEND_AND_CORE_API.md                     # Dokumentasi detail Core API (Refill Points & Categories)
@@ -244,11 +256,17 @@ NEXT_PUBLIC_BACKEND_URL=http://localhost:8000
 
 ## 12. Ringkasan API Documentation
 
-Base URL: `http://localhost:8000/api` (seluruh 22 endpoint terdokumentasi rinci di [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md)).
+- **Base URL (Production):** `https://refillmap-api.studenthub.my.id/api`
+- **Base URL (Local):** `http://localhost:8000/api`
+- **Dokumentasi Lengkap (23 Routes):** [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md)
+- **Postman Collection & Environments (Siap Impor):**
+  - [RefillMap_API.postman_collection.json](docs/postman/RefillMap_API.postman_collection.json)
+  - [RefillMap_Production.postman_environment.json](docs/postman/RefillMap_Production.postman_environment.json)
+  - [RefillMap_Local.postman_environment.json](docs/postman/RefillMap_Local.postman_environment.json)
 
 | Modul | Endpoint Utama | Akses |
 |---|---|---|
-| **Auth** | `POST /register`, `POST /login`, `POST /logout`, `GET /user` | Guest / Authenticated |
+| **Auth** | `POST /register`, `POST /login`, `POST /logout`, `GET /user`, `PUT /user` | Guest / Authenticated |
 | **Refill Points** | `GET /refill-points`, `GET /refill-points/{id}`, `POST`, `PUT`, `DELETE` | Publik (`GET`) / Admin (`CUD`) |
 | **Categories** | `GET /categories`, `GET /categories/{id}`, `POST`, `PUT`, `DELETE` | Publik (`GET`) / Admin (`CUD`) |
 | **Reports** | `GET /reports`, `GET /reports/{id}`, `POST`, `PUT`, `DELETE`, `PATCH /reports/{id}/status` | User (milik sendiri) / Admin |
@@ -273,7 +291,7 @@ npm test
 npm run build
 ```
 
-Hasil pengujian lengkap (42/42 PHPUnit tests, 19/19 Live E2E API & Security checks, 19/19 Chromium Browser & 6-Viewport Responsive QA) terdokumentasi di [docs/TESTING_REPORT.md](docs/TESTING_REPORT.md).
+Hasil pengujian lengkap (44/44 PHPUnit tests, 19/19 Live E2E API & Security checks, 19/19 Chromium Browser & 6-Viewport Responsive QA) terdokumentasi di [docs/TESTING_REPORT.md](docs/TESTING_REPORT.md).
 
 ---
 

@@ -1,8 +1,10 @@
 # RefillMap — Complete RESTful API Documentation
 
-**Base URL (Development):** `http://localhost:8000/api`  
+**Base URL (Production — Skalo):** `https://refillmap-api.studenthub.my.id/api`  
+**Base URL (Local Development):** `http://localhost:8000/api`  
+**Frontend Live (Vercel):** `https://refillmap.studenthub.my.id`  
 **Authentication:** Laravel Sanctum Personal Access Token (`Authorization: Bearer <token>`)  
-**Content Format:** `application/json` (`multipart/form-data` untuk unggah foto lokasi/laporan)  
+**Content Format:** `application/json` (`multipart/form-data` untuk unggah foto lokasi/laporan; tersimpan di disk `public` lokal atau **Skalo S3 Object Storage** pada produksi)  
 **Rate Limiting:** `20 req/menit` pada `/login` & `/register`; `120 req/menit` pada endpoint API lainnya.
 
 ---
@@ -98,27 +100,29 @@ Authorization: Bearer <SANCTUM_TOKEN>   # Wajib pada endpoint terproteksi
 | Method | Endpoint | Akses | Status | Deskripsi |
 |---|---|---|---|---|
 | `GET` | `/api/users` | Admin | `200` | Daftar pengguna terdaftar (`search`, `role`, `page`, `per_page`) + `reports_count` (tanpa field sensitif) |
-| `GET` | `/api/dashboard/stats` | Admin | `200` | Statistik agregat aktual dari MySQL (`total_refill_points`, `total_categories`, `total_users`, `total_reports`, `pending_reports`) |
+| `GET` | `/api/dashboard/stats` | Admin | `200` | Statistik agregat aktual dari database (MySQL lokal / PostgreSQL 18 produksi): `total_refill_points`, `total_categories`, `total_users`, `total_reports`, `pending_reports` |
 
 ---
 
 ## 3. Contoh Request Cepat (`curl`)
 
+Ganti `https://refillmap-api.studenthub.my.id/api` dengan `http://localhost:8000/api` untuk pengujian lokal:
+
 ```bash
 # 1. Login Admin
-curl -X POST http://localhost:8000/api/login \
+curl -X POST https://refillmap-api.studenthub.my.id/api/login \
   -H "Accept: application/json" \
   -H "Content-Type: application/json" \
   -d '{"email":"admin@refillmap.local","password":"Admin123!"}'
 
 # 2. Cari Lokasi Publik dengan Filter Kategori & Pagination
 curl -H "Accept: application/json" \
-  "http://localhost:8000/api/refill-points?search=Taman&category_id=1&page=1&per_page=10"
+  "https://refillmap-api.studenthub.my.id/api/refill-points?search=Taman&category_id=1&page=1&per_page=10"
 
 # 3. Ambil Statistik Dashboard (Admin)
 curl -H "Accept: application/json" \
   -H "Authorization: Bearer <ADMIN_TOKEN>" \
-  http://localhost:8000/api/dashboard/stats
+  https://refillmap-api.studenthub.my.id/api/dashboard/stats
 ```
 
 ---
@@ -128,6 +132,7 @@ curl -H "Accept: application/json" \
 File JSON siap impor ke aplikasi **Postman** tersedia di direktori `docs/postman/`:
 
 1. **Collection (Postman v2.1):** [`docs/postman/RefillMap_API.postman_collection.json`](postman/RefillMap_API.postman_collection.json) — memuat seluruh 23 endpoint API (34 skenario termasuk upload `multipart/form-data` & pengujian keamanan negatif `401`/`403`/`422`), deskripsi tiap endpoint, contoh response tersimpan (*Saved Examples*), dan script otomatis penyimpan `user_token`, `admin_token`, serta ID resource hasil CRUD.
-2. **Environment Lokal:** [`docs/postman/RefillMap_Local.postman_environment.json`](postman/RefillMap_Local.postman_environment.json) — konfigurasi `base_url` lokal (`http://localhost:8000/api`) dan akun uji seeded.
+2. **Environment Production (Skalo):** [`docs/postman/RefillMap_Production.postman_environment.json`](postman/RefillMap_Production.postman_environment.json) — konfigurasi `base_url` produksi (`https://refillmap-api.studenthub.my.id/api`).
+3. **Environment Lokal:** [`docs/postman/RefillMap_Local.postman_environment.json`](postman/RefillMap_Local.postman_environment.json) — konfigurasi `base_url` lokal (`http://localhost:8000/api`).
 
 Detail spesifikasi mendalam per modul juga tersedia pada [BACKEND_AND_CORE_API.md](BACKEND_AND_CORE_API.md) dan [AUTH_REPORTS_AND_ADMIN_API.md](AUTH_REPORTS_AND_ADMIN_API.md).
