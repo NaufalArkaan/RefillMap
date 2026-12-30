@@ -978,17 +978,17 @@ export function CinematicParallaxProvider({
           onClick={() => setIsPaused((prev) => !prev)}
           aria-label={isPaused ? "Putar animasi" : "Jeda animasi"}
           title={isPaused ? "Putar animasi" : "Jeda animasi"}
-          className="fixed right-4 bottom-4 z-30 inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-[#063B38]/90 px-3 text-[11px] font-medium text-white backdrop-blur-md transition-colors hover:border-[#13B8A6] hover:bg-[#087D70]"
+          className="fixed right-3 bottom-3 z-30 inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-[#063B38]/90 px-2.5 text-[11px] font-medium text-white opacity-90 backdrop-blur-md transition-colors hover:border-[#13B8A6] hover:bg-[#087D70] hover:opacity-100 sm:right-4 sm:bottom-4 sm:px-3"
         >
           {isPaused ? (
             <>
-              <Play className="h-3 w-3" aria-hidden="true" />
-              <span>Putar Animasi</span>
+              <Play className="h-3.5 w-3.5 sm:h-3 sm:w-3" aria-hidden="true" />
+              <span className="hidden sm:inline">Putar Animasi</span>
             </>
           ) : (
             <>
-              <Pause className="h-3 w-3" aria-hidden="true" />
-              <span>Jeda Animasi</span>
+              <Pause className="h-3.5 w-3.5 sm:h-3 sm:w-3" aria-hidden="true" />
+              <span className="hidden sm:inline">Jeda Animasi</span>
             </>
           )}
         </button>

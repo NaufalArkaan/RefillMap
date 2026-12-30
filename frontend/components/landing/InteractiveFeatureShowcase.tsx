@@ -110,20 +110,20 @@ export function InteractiveFeatureShowcase({
   const goNext = () => setActiveIndex((prev) => (prev + 1) % items.length);
 
   return (
-    <div className="relative z-20" data-content-zone>
+    <div className="relative z-20 w-full min-w-0" data-content-zone>
       {/* Top Row: Editorial Heading + Manual Controls */}
-      <div className="flex flex-col items-start justify-between gap-5 md:flex-row md:items-end">
-        <div className="max-w-xl">
+      <div className="flex flex-col items-start justify-between gap-4 sm:gap-5 md:flex-row md:items-end">
+        <div className="min-w-0 max-w-xl">
           <p className="text-xs font-semibold tracking-wider text-[#5EEAD4] uppercase">
             Keunggulan RefillMap
           </p>
-          <h2 className="mt-2 font-display text-2xl font-bold text-white sm:text-3xl lg:text-4xl">
+          <h2 className="mt-2 font-display text-2xl leading-tight font-bold text-white sm:text-3xl lg:text-4xl">
             Dirancang agar isi ulang air minum jadi kebiasaan sehari-hari.
           </h2>
         </div>
 
         {/* Manual Showcase Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={() => setAutoPlay((prev) => !prev)}
@@ -167,12 +167,12 @@ export function InteractiveFeatureShowcase({
       </div>
 
       {/* Main Interactive Showcase Split */}
-      <div className="mt-10 grid gap-8 lg:grid-cols-12 lg:items-center">
+      <div className="mt-7 grid grid-cols-1 gap-5 sm:mt-10 sm:gap-8 lg:grid-cols-12 lg:items-center">
         {/* Left: Interactive Selector Tabs */}
         <div
           role="tablist"
           aria-label="Pilih keunggulan RefillMap"
-          className="space-y-3 lg:col-span-5"
+          className="min-w-0 space-y-2.5 sm:space-y-3 lg:col-span-5"
         >
           {items.map((item, idx) => {
             const Icon = item.icon;
@@ -188,7 +188,7 @@ export function InteractiveFeatureShowcase({
                 data-card-col={idx}
                 onClick={() => setActiveIndex(idx)}
                 className={cn(
-                  "group relative flex w-full cursor-pointer items-center gap-4 rounded-2xl border px-5 py-4 text-left transition-all duration-250",
+                  "group relative flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition-all duration-250 sm:gap-4 sm:px-5 sm:py-4",
                   active
                     ? "border-[#13B8A6]/65 bg-white/[0.12] text-white shadow-[0_14px_34px_-16px_rgba(0,0,0,0.45)]"
                     : "border-white/10 bg-white/[0.04] text-white/75 hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
@@ -196,7 +196,7 @@ export function InteractiveFeatureShowcase({
               >
                 <div
                   className={cn(
-                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors",
+                    "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors sm:h-11 sm:w-11",
                     active
                       ? "bg-[#13B8A6] text-[#042725]"
                       : "bg-white/10 text-[#5EEAD4] group-hover:bg-white/15"
@@ -206,10 +206,10 @@ export function InteractiveFeatureShowcase({
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold">{item.label}</p>
+                  <p className="text-sm font-bold break-words">{item.label}</p>
                   <p
                     className={cn(
-                      "mt-0.5 truncate text-xs",
+                      "mt-0.5 text-xs leading-snug break-words sm:truncate",
                       active ? "text-[#BFE8E2]" : "text-white/55"
                     )}
                   >
@@ -225,7 +225,7 @@ export function InteractiveFeatureShowcase({
         <div
           role="tabpanel"
           aria-live="polite"
-          className="relative overflow-hidden rounded-3xl border border-white/14 bg-gradient-to-br from-white/[0.09] to-white/[0.03] p-6 backdrop-blur-md sm:p-8 lg:col-span-7"
+          className="relative min-w-0 overflow-hidden rounded-2xl border border-white/14 bg-gradient-to-br from-white/[0.09] to-white/[0.03] p-4 backdrop-blur-md sm:rounded-3xl sm:p-8 lg:col-span-7"
         >
           <div
             aria-hidden="true"
@@ -234,24 +234,24 @@ export function InteractiveFeatureShowcase({
 
           <div
             key={current.id}
-            className="rf-showcase-enter relative z-10 grid gap-6 sm:grid-cols-12 sm:items-center"
+            className="rf-showcase-enter relative z-10 grid grid-cols-1 gap-5 sm:grid-cols-12 sm:items-center sm:gap-6"
           >
             {/* Animated Typography Column */}
-            <div className="sm:col-span-7">
+            <div className="min-w-0 sm:col-span-7">
               <p className="text-xs font-semibold text-[#5EEAD4]">
                 {current.label}
               </p>
-              <h3 className="mt-2 font-display text-2xl leading-snug font-bold text-white">
+              <h3 className="mt-2 font-display text-xl leading-snug font-bold break-words text-white sm:text-2xl">
                 {current.headline}
               </h3>
-              <p className="mt-3 text-sm leading-relaxed text-[#C4E4DF]">
+              <p className="mt-2.5 text-sm leading-relaxed break-words text-[#C4E4DF] sm:mt-3">
                 {current.description}
               </p>
 
-              <div className="mt-6">
+              <div className="mt-5 sm:mt-6">
                 <Link
                   href={current.ctaHref}
-                  className="inline-flex h-10 items-center justify-center rounded-full bg-[#13B8A6] px-5 text-xs font-semibold text-[#042725] transition-colors hover:bg-[#2DD4BF]"
+                  className="inline-flex h-10 w-full items-center justify-center rounded-full bg-[#13B8A6] px-5 text-xs font-semibold text-[#042725] transition-colors hover:bg-[#2DD4BF] sm:w-auto"
                 >
                   {current.ctaLabel}
                 </Link>
@@ -259,14 +259,14 @@ export function InteractiveFeatureShowcase({
             </div>
 
             {/* Motion Illustration Preview Column */}
-            <div className="sm:col-span-5">
+            <div className="min-w-0 sm:col-span-5">
               {current.id === "verified" && (
-                <div className="space-y-3 rounded-2xl border border-white/12 bg-[#042B28]/80 p-4">
+                <div className="space-y-3 rounded-2xl border border-white/12 bg-[#042B28]/80 p-3.5 sm:p-4">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#13B8A6]/20 text-[#5EEAD4]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#13B8A6]/20 text-[#5EEAD4] sm:h-10 sm:w-10">
                       <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-xs font-bold text-white">
                         Status Verifikasi
                       </p>
@@ -276,17 +276,17 @@ export function InteractiveFeatureShowcase({
                     </div>
                   </div>
                   <div className="space-y-2 border-t border-white/10 pt-3">
-                    <div className="flex items-center justify-between text-[11px] text-[#BFE5E0]">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#BFE5E0]">
                       <span>Koordinat GPS</span>
-                      <span className="font-semibold text-white">Valid</span>
+                      <span className="shrink-0 font-semibold text-white">Valid</span>
                     </div>
-                    <div className="flex items-center justify-between text-[11px] text-[#BFE5E0]">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#BFE5E0]">
                       <span>Jam Layanan</span>
-                      <span className="font-semibold text-white">Tercatat</span>
+                      <span className="shrink-0 font-semibold text-white">Tercatat</span>
                     </div>
-                    <div className="flex items-center justify-between text-[11px] text-[#BFE5E0]">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#BFE5E0]">
                       <span>Total Publik</span>
-                      <span className="font-semibold text-[#5EEAD4]">
+                      <span className="shrink-0 font-semibold text-[#5EEAD4]">
                         {totalLocations ?? "—"} titik
                       </span>
                     </div>
@@ -295,13 +295,13 @@ export function InteractiveFeatureShowcase({
               )}
 
               {current.id === "open-access" && (
-                <div className="space-y-3 rounded-2xl border border-white/12 bg-[#042B28]/80 p-4">
+                <div className="space-y-3 rounded-2xl border border-white/12 bg-[#042B28]/80 p-3.5 sm:p-4">
                   <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/8 px-3 py-2 text-xs text-white/80">
                     <Search
-                      className="h-3.5 w-3.5 text-[#5EEAD4]"
+                      className="h-3.5 w-3.5 shrink-0 text-[#5EEAD4]"
                       aria-hidden="true"
                     />
-                    <span>Taman kota, kampus...</span>
+                    <span className="truncate">Taman kota, kampus...</span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {["Ruang Publik", "Kampus", "Komunitas"].map((tag) => (
@@ -315,7 +315,7 @@ export function InteractiveFeatureShowcase({
                   </div>
                   <div className="flex items-center gap-2 border-t border-white/10 pt-2.5 text-[11px] text-[#BFE5E0]">
                     <MapPin
-                      className="h-3.5 w-3.5 text-[#5EEAD4]"
+                      className="h-3.5 w-3.5 shrink-0 text-[#5EEAD4]"
                       aria-hidden="true"
                     />
                     <span>Tanpa login untuk mencari lokasi</span>
@@ -324,7 +324,7 @@ export function InteractiveFeatureShowcase({
               )}
 
               {current.id === "community-report" && (
-                <div className="space-y-2.5 rounded-2xl border border-white/12 bg-[#042B28]/80 p-4">
+                <div className="space-y-2.5 rounded-2xl border border-white/12 bg-[#042B28]/80 p-3.5 sm:p-4">
                   <p className="text-xs font-bold text-white">
                     Alur Tindak Lanjut
                   </p>
@@ -335,12 +335,12 @@ export function InteractiveFeatureShowcase({
                   ].map((row) => (
                     <div
                       key={row.step}
-                      className="flex items-center justify-between rounded-xl bg-white/[0.06] px-3 py-2 text-[11px]"
+                      className="flex items-center justify-between gap-2 rounded-xl bg-white/[0.06] px-3 py-2 text-[11px]"
                     >
-                      <span className="text-[#D2ECE8]">{row.step}</span>
+                      <span className="min-w-0 truncate text-[#D2ECE8]">{row.step}</span>
                       <span
                         className={cn(
-                          "font-semibold",
+                          "shrink-0 font-semibold",
                           row.active ? "text-[#5EEAD4]" : "text-white/60"
                         )}
                       >

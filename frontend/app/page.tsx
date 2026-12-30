@@ -88,7 +88,7 @@ export default function HomePage() {
              ================================================================= */}
           <section
             id="hero-section"
-            className="relative bg-gradient-to-br from-[#063B38] via-[#064A45] to-[#07665C] pt-28 pb-20 sm:pt-32 sm:pb-24 lg:flex lg:min-h-[88vh] lg:items-center lg:pt-28 lg:pb-20"
+            className="relative overflow-hidden bg-gradient-to-br from-[#063B38] via-[#064A45] to-[#07665C] pt-28 pb-20 sm:pt-32 sm:pb-24 lg:flex lg:min-h-[88vh] lg:items-center lg:pt-28 lg:pb-20"
           >
             {/* Focused studio turquoise spotlight strictly behind right visual */}
             <div
@@ -99,7 +99,7 @@ export default function HomePage() {
             <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8">
               <div
                 data-content-zone
-                className="relative z-20 lg:col-span-6"
+                className="relative z-20 min-w-0 lg:col-span-6"
               >
                 <h1 className="font-display text-4xl leading-[1.06] font-extrabold tracking-tight text-white sm:text-5xl lg:text-[3.6rem]">
                   Air minum bersih, selalu dekat dengan Anda.
@@ -152,7 +152,7 @@ export default function HomePage() {
               </div>
 
               {/* Right 6 cols: Open Safe Area for Bottle + Flowing Liquid + Ice + Lime */}
-              <div className="relative lg:col-span-6">
+              <div className="relative min-w-0 lg:col-span-6">
                 <HeroParallaxSlot />
               </div>
             </div>
@@ -166,7 +166,7 @@ export default function HomePage() {
           {categories.length > 0 && (
             <section
               id="categories-section"
-              className="relative bg-gradient-to-b from-[#07665C] via-[#087D70] to-[#0A9485] py-16 sm:py-20 lg:py-24"
+              className="relative overflow-hidden bg-gradient-to-b from-[#07665C] via-[#087D70] to-[#0A9485] py-16 sm:py-20 lg:py-24"
             >
               <div
                 aria-hidden="true"
@@ -205,7 +205,7 @@ export default function HomePage() {
                       </Link>
                     </div>
 
-                    <div className="mt-7 grid gap-4 sm:grid-cols-2">
+                    <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
                       {categories.slice(0, 4).map((category, idx) => {
                         const Icon = getCategoryIcon(category.slug);
                         return (
@@ -290,7 +290,7 @@ export default function HomePage() {
                   </div>
 
                   {/* Clean Live API Directory Metrics Band (moved out of Hero) */}
-                  <div className="mt-6 grid grid-cols-3 gap-3">
+                  <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
                     {[
                       {
                         label: "Lokasi Terverifikasi",
@@ -313,12 +313,12 @@ export default function HomePage() {
                         data-card-individual
                         data-card-group="stat"
                         data-card-col={idx}
-                        className="rounded-2xl border border-border/80 bg-white px-4 py-3.5 will-change-transform"
+                        className="min-w-0 rounded-2xl border border-border/80 bg-white px-2.5 py-3 will-change-transform sm:px-4 sm:py-3.5"
                       >
                         <p className="font-display text-xl font-bold text-brand sm:text-2xl">
                           {metric.value}
                         </p>
-                        <p className="mt-0.5 text-[11px] font-medium text-ink-secondary sm:text-xs">
+                        <p className="mt-0.5 text-[11px] leading-snug font-medium text-ink-secondary sm:text-xs">
                           {metric.label}
                         </p>
                       </div>
@@ -405,10 +405,10 @@ export default function HomePage() {
                 </Link>
               </div>
 
-              <div className="mt-7 grid items-center gap-6 xl:grid-cols-[1fr_260px]">
+              <div className="mt-7 grid grid-cols-1 items-center gap-6 xl:grid-cols-[1fr_260px]">
                 <div
                   data-content-zone
-                  className="relative z-20 overflow-hidden rounded-2xl border border-border bg-canvas p-1.5"
+                  className="relative z-20 min-w-0 overflow-hidden rounded-2xl border border-border bg-canvas p-1.5"
                 >
                   <RefillMapView
                     locations={mapLocations}
