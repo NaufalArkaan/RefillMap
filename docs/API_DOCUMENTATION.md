@@ -3,6 +3,8 @@
 **Base URL (Production — Skalo):** `https://refillmap-api.studenthub.my.id/api`  
 **Base URL (Local Development):** `http://localhost:8000/api`  
 **Frontend Live (Vercel):** `https://refillmap.studenthub.my.id`  
+**Postman Docs (Production):** https://documenter.getpostman.com/view/58869952/2sBYPzXBY6  
+**Postman Docs (Local):** https://documenter.getpostman.com/view/58869952/2sBYPzXBTm  
 **Authentication:** Laravel Sanctum Personal Access Token (`Authorization: Bearer <token>`)  
 **Content Format:** `application/json` (`multipart/form-data` untuk unggah foto lokasi/laporan; tersimpan di disk `public` lokal atau **Skalo S3 Object Storage** pada produksi)  
 **Rate Limiting:** `20 req/menit` pada `/login` & `/register`; `120 req/menit` pada endpoint API lainnya.

@@ -10,6 +10,8 @@ Aplikasi dibangun dengan arsitektur terpisah antara **Next.js App Router** (fron
 |---|---|
 | **Aplikasi Web (Frontend)** | [https://refillmap.studenthub.my.id](https://refillmap.studenthub.my.id) *(Vercel)* |
 | **RESTful API (Backend)** | [https://refillmap-api.studenthub.my.id/api](https://refillmap-api.studenthub.my.id/api) *(Skalo Docker)* |
+| **Postman Docs (Production)** | [https://documenter.getpostman.com/view/58869952/2sBYPzXBY6](https://documenter.getpostman.com/view/58869952/2sBYPzXBY6) |
+| **Postman Docs (Local)** | [https://documenter.getpostman.com/view/58869952/2sBYPzXBTm](https://documenter.getpostman.com/view/58869952/2sBYPzXBTm) |
 | **Database Produksi** | PostgreSQL `18` *(Skalo Managed Database)* |
 | **Media Storage Produksi** | S3-Compatible Object Storage *(Skalo Object Storage)* |
 
