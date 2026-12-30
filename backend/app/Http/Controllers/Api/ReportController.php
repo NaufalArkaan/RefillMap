@@ -114,10 +114,11 @@ class ReportController extends Controller
         Gate::authorize('create', Report::class);
 
         $validated = $request->validated();
+        $disk = (string) config('filesystems.uploads_disk', 'public');
         $photoPath = null;
 
         if ($request->hasFile('photo')) {
-            $photoPath = $request->file('photo')->store('reports', 'public');
+            $photoPath = $request->file('photo')->store('reports', $disk);
         }
 
         try {
@@ -135,8 +136,8 @@ class ReportController extends Controller
                 return $created->load(['user', 'refillPoint']);
             });
         } catch (\Throwable $e) {
-            if ($photoPath !== null && Storage::disk('public')->exists($photoPath)) {
-                Storage::disk('public')->delete($photoPath);
+            if ($photoPath !== null && Storage::disk($disk)->exists($photoPath)) {
+                Storage::disk($disk)->delete($photoPath);
             }
 
             throw $e;
@@ -162,12 +163,13 @@ class ReportController extends Controller
         $formRequest = app(UpdateReportRequest::class);
         $validated = $formRequest->validated();
 
+        $disk = (string) config('filesystems.uploads_disk', 'public');
         $oldPhoto = $report->photo;
         $newUploadedPhoto = null;
         $shouldRemovePhoto = (bool) ($validated['remove_photo'] ?? false);
 
         if ($request->hasFile('photo')) {
-            $newUploadedPhoto = $request->file('photo')->store('reports', 'public');
+            $newUploadedPhoto = $request->file('photo')->store('reports', $disk);
         }
 
         try {
@@ -191,8 +193,8 @@ class ReportController extends Controller
                 return $report->fresh(['user', 'refillPoint']);
             });
         } catch (\Throwable $e) {
-            if ($newUploadedPhoto !== null && Storage::disk('public')->exists($newUploadedPhoto)) {
-                Storage::disk('public')->delete($newUploadedPhoto);
+            if ($newUploadedPhoto !== null && Storage::disk($disk)->exists($newUploadedPhoto)) {
+                Storage::disk($disk)->delete($newUploadedPhoto);
             }
 
             throw $e;
@@ -203,9 +205,9 @@ class ReportController extends Controller
             && $oldPhoto !== null
             && str_starts_with($oldPhoto, 'reports/')
             && ! str_contains($oldPhoto, '..')
-            && Storage::disk('public')->exists($oldPhoto)
+            && Storage::disk($disk)->exists($oldPhoto)
         ) {
-            Storage::disk('public')->delete($oldPhoto);
+            Storage::disk($disk)->delete($oldPhoto);
         }
 
         return $this->successResponse(
@@ -223,6 +225,7 @@ class ReportController extends Controller
 
         Gate::authorize('delete', $report);
 
+        $disk = (string) config('filesystems.uploads_disk', 'public');
         $photoToDelete = $report->photo;
 
         DB::transaction(function () use ($report): void {
@@ -233,9 +236,9 @@ class ReportController extends Controller
             $photoToDelete !== null
             && str_starts_with($photoToDelete, 'reports/')
             && ! str_contains($photoToDelete, '..')
-            && Storage::disk('public')->exists($photoToDelete)
+            && Storage::disk($disk)->exists($photoToDelete)
         ) {
-            Storage::disk('public')->delete($photoToDelete);
+            Storage::disk($disk)->delete($photoToDelete);
         }
 
         return $this->successResponse(null, 'Laporan berhasil dihapus');

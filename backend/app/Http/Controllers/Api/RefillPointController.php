@@ -92,10 +92,11 @@ class RefillPointController extends Controller
     public function store(StoreRefillPointRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $disk = (string) config('filesystems.uploads_disk', 'public');
         $imagePath = null;
 
         if ($request->hasFile('image')) {
-            $imagePath = $request->file('image')->store('refill-points', 'public');
+            $imagePath = $request->file('image')->store('refill-points', $disk);
         }
 
         try {
@@ -122,8 +123,8 @@ class RefillPointController extends Controller
                 return $point->load('category');
             });
         } catch (\Throwable $e) {
-            if ($imagePath !== null && Storage::disk('public')->exists($imagePath)) {
-                Storage::disk('public')->delete($imagePath);
+            if ($imagePath !== null && Storage::disk($disk)->exists($imagePath)) {
+                Storage::disk($disk)->delete($imagePath);
             }
 
             throw $e;
@@ -147,13 +148,14 @@ class RefillPointController extends Controller
         $formRequest = app(UpdateRefillPointRequest::class);
         $validated = $formRequest->validated();
 
+        $disk = (string) config('filesystems.uploads_disk', 'public');
         $oldImage = $refillPoint->image;
         $newUploadedImage = null;
         $shouldRemoveImage = (bool) ($validated['remove_image'] ?? false)
             || (array_key_exists('image', $validated) && $validated['image'] === null && ! $request->hasFile('image'));
 
         if ($request->hasFile('image')) {
-            $newUploadedImage = $request->file('image')->store('refill-points', 'public');
+            $newUploadedImage = $request->file('image')->store('refill-points', $disk);
         }
 
         try {
@@ -197,8 +199,8 @@ class RefillPointController extends Controller
                 return $refillPoint->fresh(['category']);
             });
         } catch (\Throwable $e) {
-            if ($newUploadedImage !== null && Storage::disk('public')->exists($newUploadedImage)) {
-                Storage::disk('public')->delete($newUploadedImage);
+            if ($newUploadedImage !== null && Storage::disk($disk)->exists($newUploadedImage)) {
+                Storage::disk($disk)->delete($newUploadedImage);
             }
 
             throw $e;
@@ -209,9 +211,9 @@ class RefillPointController extends Controller
             && $oldImage !== null
             && str_starts_with($oldImage, 'refill-points/')
             && ! str_contains($oldImage, '..')
-            && Storage::disk('public')->exists($oldImage)
+            && Storage::disk($disk)->exists($oldImage)
         ) {
-            Storage::disk('public')->delete($oldImage);
+            Storage::disk($disk)->delete($oldImage);
         }
 
         return $this->successResponse(
@@ -226,6 +228,7 @@ class RefillPointController extends Controller
     public function destroy(int $id): JsonResponse
     {
         $refillPoint = RefillPoint::query()->findOrFail($id);
+        $disk = (string) config('filesystems.uploads_disk', 'public');
         $imageToDelete = $refillPoint->image;
 
         try {
@@ -260,9 +263,9 @@ class RefillPointController extends Controller
             $imageToDelete !== null
             && str_starts_with($imageToDelete, 'refill-points/')
             && ! str_contains($imageToDelete, '..')
-            && Storage::disk('public')->exists($imageToDelete)
+            && Storage::disk($disk)->exists($imageToDelete)
         ) {
-            Storage::disk('public')->delete($imageToDelete);
+            Storage::disk($disk)->delete($imageToDelete);
         }
 
         return $this->successResponse(null, 'Lokasi berhasil dihapus');
