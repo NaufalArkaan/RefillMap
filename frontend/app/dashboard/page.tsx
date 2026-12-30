@@ -133,7 +133,7 @@ export default function UserDashboardPage() {
           className={buttonClassName({
             variant: "primary",
             size: "md",
-            className: "rounded-full px-5",
+            className: "w-full rounded-full px-5 sm:w-auto",
           })}
         >
           <PlusCircle className="h-4 w-4" aria-hidden="true" />
@@ -142,13 +142,15 @@ export default function UserDashboardPage() {
       }
     >
       {/* Report Statistics Strip */}
-      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
-        {statItems.map((item) => {
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-5">
+        {statItems.map((item, idx) => {
           const Icon = item.icon;
           return (
             <div
               key={item.label}
-              className="rounded-2xl border border-border/90 bg-white p-4 sm:p-5"
+              className={`rounded-2xl border border-border/90 bg-white p-3.5 sm:p-5 ${
+                idx === 0 ? "col-span-2 sm:col-span-1" : ""
+              }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-medium text-ink-secondary">

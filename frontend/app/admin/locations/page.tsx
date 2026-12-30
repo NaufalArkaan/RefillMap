@@ -335,14 +335,15 @@ export default function AdminLocationsPage() {
           size="sm"
           onClick={openCreateModal}
           leftIcon={<Plus className="h-3.5 w-3.5" />}
+          className="h-9 w-full sm:h-8 sm:w-auto"
         >
           Tambah Lokasi
         </Button>
       }
     >
       {/* Filters */}
-      <div className="mb-5 grid gap-3 rounded-2xl border border-border/90 bg-white p-4 md:grid-cols-12">
-        <div className="relative md:col-span-5">
+      <div className="mb-5 grid grid-cols-2 gap-2.5 rounded-2xl border border-border/90 bg-white p-3.5 sm:gap-3 sm:p-4 md:grid-cols-12">
+        <div className="relative col-span-2 md:col-span-5">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted" />
           <input
             type="search"
@@ -353,7 +354,7 @@ export default function AdminLocationsPage() {
             className="rf-control h-10 pr-3 pl-9 text-sm"
           />
         </div>
-        <div className="md:col-span-3">
+        <div className="col-span-2 md:col-span-3">
           <Select
             aria-label="Filter kategori"
             value={categoryFilter}
@@ -370,7 +371,7 @@ export default function AdminLocationsPage() {
             ))}
           </Select>
         </div>
-        <div className="md:col-span-2">
+        <div className="col-span-1 md:col-span-2">
           <Select
             aria-label="Filter status aktif"
             value={activeFilter}
@@ -378,13 +379,14 @@ export default function AdminLocationsPage() {
               setActiveFilter(e.target.value);
               setPage(1);
             }}
+            className="text-xs sm:text-sm"
           >
-            <option value="">Semua Status</option>
+            <option value="">Status: Semua</option>
             <option value="true">Aktif</option>
             <option value="false">Nonaktif</option>
           </Select>
         </div>
-        <div className="md:col-span-2">
+        <div className="col-span-1 md:col-span-2">
           <Select
             aria-label="Filter verifikasi"
             value={verifiedFilter}
@@ -392,6 +394,7 @@ export default function AdminLocationsPage() {
               setVerifiedFilter(e.target.value);
               setPage(1);
             }}
+            className="text-xs sm:text-sm"
           >
             <option value="">Verifikasi</option>
             <option value="true">Terverifikasi</option>
@@ -494,27 +497,33 @@ export default function AdminLocationsPage() {
             {locations.map((loc) => (
               <div
                 key={loc.id}
-                className="rounded-2xl border border-border/90 bg-white p-4"
+                className="rounded-2xl border border-border/90 bg-white p-3.5 sm:p-4"
               >
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <Badge variant={loc.is_active ? "brand" : "danger"} dot>
                     {loc.is_active ? "Aktif" : "Nonaktif"}
                   </Badge>
                   <Badge variant={loc.is_verified ? "water" : "amber"}>
                     {loc.is_verified ? "Terverifikasi" : "Menunggu"}
                   </Badge>
+                  {loc.category?.name && (
+                    <Badge variant="neutral">{loc.category.name}</Badge>
+                  )}
                 </div>
-                <p className="mt-2 font-semibold text-ink">{loc.name}</p>
-                <p className="mt-0.5 text-xs text-ink-secondary">{loc.address}</p>
-                <p className="mt-1 font-mono text-[11px] text-ink-muted">
+                <p className="mt-2.5 text-sm font-semibold text-ink">{loc.name}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary">
+                  {loc.address}
+                </p>
+                <p className="mt-1.5 font-mono text-[11px] text-ink-muted">
                   {formatCoordinates(loc.latitude, loc.longitude, 5)}
                 </p>
-                <div className="mt-3 flex gap-2 border-t border-border pt-3">
+                <div className="mt-3.5 grid grid-cols-2 gap-2 border-t border-border pt-3">
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => openEditModal(loc)}
                     leftIcon={<Pencil className="h-3.5 w-3.5" />}
+                    className="h-9 w-full"
                   >
                     Edit
                   </Button>
@@ -522,7 +531,7 @@ export default function AdminLocationsPage() {
                     variant="ghost"
                     size="sm"
                     onClick={() => setDeleteTarget(loc)}
-                    className="text-danger hover:bg-danger-soft"
+                    className="h-9 w-full text-danger hover:bg-danger-soft"
                     leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                   >
                     Hapus
@@ -659,7 +668,7 @@ export default function AdminLocationsPage() {
                 }))
               }
             />
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
               <Field
                 label="Latitude"
                 htmlFor="loc-lat"
@@ -692,20 +701,22 @@ export default function AdminLocationsPage() {
                   hasError={Boolean(fieldErrors.longitude)}
                 />
               </Field>
-              <Field
-                label="Jam Operasional"
-                htmlFor="loc-hours"
-                error={extractFirstValidationError(fieldErrors, "operating_hours")}
-              >
-                <Input
-                  id="loc-hours"
-                  value={form.operating_hours}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, operating_hours: e.target.value }))
-                  }
-                  placeholder="07:00 - 20:00"
-                />
-              </Field>
+              <div className="col-span-2 sm:col-span-1">
+                <Field
+                  label="Jam Operasional"
+                  htmlFor="loc-hours"
+                  error={extractFirstValidationError(fieldErrors, "operating_hours")}
+                >
+                  <Input
+                    id="loc-hours"
+                    value={form.operating_hours}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, operating_hours: e.target.value }))
+                    }
+                    placeholder="07:00 - 20:00"
+                  />
+                </Field>
+              </div>
             </div>
           </div>
 

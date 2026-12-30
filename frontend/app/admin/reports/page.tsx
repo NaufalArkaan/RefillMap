@@ -140,7 +140,7 @@ function AdminReportsContent() {
 
   return (
     <>
-      <div className="mb-4 grid gap-3 rounded-2xl border border-border/90 bg-white p-4 sm:grid-cols-12">
+      <div className="mb-4 grid gap-2.5 rounded-2xl border border-border/90 bg-white p-3.5 sm:grid-cols-12 sm:gap-3 sm:p-4">
         <div className="relative sm:col-span-7">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted"
@@ -174,7 +174,7 @@ function AdminReportsContent() {
         </div>
       </div>
 
-      <div className="mb-5 flex flex-wrap items-center gap-1.5">
+      <div className="-mx-4 mb-5 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
         <button
           type="button"
           onClick={() => {
@@ -182,7 +182,7 @@ function AdminReportsContent() {
             setPage(1);
           }}
           className={cn(
-            "cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
+            "shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors",
             statusFilter === ""
               ? "border-brand bg-brand text-white"
               : "border-border bg-white text-ink-secondary hover:border-brand/40 hover:text-ink"
@@ -199,7 +199,7 @@ function AdminReportsContent() {
               setPage(1);
             }}
             className={cn(
-              "cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
+              "shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors",
               statusFilter === status
                 ? "border-brand bg-brand text-white"
                 : "border-border bg-white text-ink-secondary hover:border-brand/40 hover:text-ink"
@@ -281,28 +281,32 @@ function AdminReportsContent() {
             {reports.map((report) => (
               <div
                 key={report.id}
-                className="rounded-2xl border border-border/90 bg-white p-4"
+                className="rounded-2xl border border-border/90 bg-white p-3.5 sm:p-4"
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <ReportStatusBadge status={report.status} />
                   <span className="text-[11px] text-ink-muted">
                     {formatDateTime(report.created_at)}
                   </span>
                 </div>
-                <p className="mt-2 font-semibold text-ink">
+                <p className="mt-2.5 text-sm font-semibold text-ink">
                   {report.refill_point?.name ||
                     `Lokasi #${report.refill_point_id}`}
                 </p>
-                <p className="text-xs text-ink-muted">
+                <p className="mt-0.5 text-xs text-ink-muted">
                   {REPORT_TYPE_LABELS[report.report_type]} ·{" "}
                   {report.user?.name || `User #${report.user_id}`}
                 </p>
-                <div className="mt-3 border-t border-border pt-3">
+                <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-secondary">
+                  {report.description}
+                </p>
+                <div className="mt-3.5 border-t border-border pt-3">
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => openInspect(report)}
                     leftIcon={<Eye className="h-3.5 w-3.5" />}
+                    className="h-9 w-full"
                   >
                     Tinjau & Ubah Status
                   </Button>

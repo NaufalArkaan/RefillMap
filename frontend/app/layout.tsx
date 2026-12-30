@@ -18,7 +18,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "RefillMap — Direktori Titik Isi Ulang Air Minum",
+    default: "RefillMap Direktori Titik Isi Ulang Air Minum",
     template: "%s | RefillMap",
   },
   description:

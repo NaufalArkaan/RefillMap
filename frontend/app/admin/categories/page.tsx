@@ -167,12 +167,13 @@ export default function AdminCategoriesPage() {
           size="sm"
           onClick={openCreateModal}
           leftIcon={<Plus className="h-3.5 w-3.5" />}
+          className="h-9 w-full sm:h-8 sm:w-auto"
         >
           Tambah Kategori
         </Button>
       }
     >
-      <div className="mb-5 rounded-2xl border border-border/90 bg-white p-4">
+      <div className="mb-5 rounded-2xl border border-border/90 bg-white p-3.5 sm:p-4">
         <div className="relative max-w-md">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted" />
           <input
@@ -270,16 +271,16 @@ export default function AdminCategoriesPage() {
             {categories.map((cat) => (
               <div
                 key={cat.id}
-                className="rounded-2xl border border-border/90 bg-white p-4"
+                className="rounded-2xl border border-border/90 bg-white p-3.5 sm:p-4"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-semibold text-ink">{cat.name}</p>
-                    <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
+                    <p className="text-sm font-semibold text-ink">{cat.name}</p>
+                    <p className="mt-0.5 truncate font-mono text-[11px] text-ink-muted">
                       {cat.slug}
                     </p>
                   </div>
-                  <Badge variant="brand">
+                  <Badge variant="brand" className="shrink-0">
                     {cat.refill_points_count ?? 0} lokasi
                   </Badge>
                 </div>
@@ -288,12 +289,13 @@ export default function AdminCategoriesPage() {
                     {cat.description}
                   </p>
                 )}
-                <div className="mt-3 flex gap-2 border-t border-border pt-3">
+                <div className="mt-3.5 grid grid-cols-2 gap-2 border-t border-border pt-3">
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => openEditModal(cat)}
                     leftIcon={<Pencil className="h-3.5 w-3.5" />}
+                    className="h-9 w-full"
                   >
                     Edit
                   </Button>
@@ -301,7 +303,7 @@ export default function AdminCategoriesPage() {
                     variant="ghost"
                     size="sm"
                     onClick={() => setDeleteTarget(cat)}
-                    className="text-danger hover:bg-danger-soft"
+                    className="h-9 w-full text-danger hover:bg-danger-soft"
                     leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                   >
                     Hapus

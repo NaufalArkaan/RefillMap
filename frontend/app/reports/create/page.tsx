@@ -1,13 +1,30 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { UploadCloud, X, AlertCircle, Send } from "lucide-react";
+import {
+  UploadCloud,
+  X,
+  AlertCircle,
+  Send,
+  Search,
+  MapPin,
+  CheckCircle2,
+} from "lucide-react";
 import { UserShell } from "@/components/layout/UserShell";
 import { Button, buttonClassName } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
 import { Card, CardBody } from "@/components/ui/Card";
-import { Field, Select, Textarea } from "@/components/ui/Input";
+import { Field, Textarea } from "@/components/ui/Input";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { locationService } from "@/services/location.service";
@@ -32,6 +49,7 @@ function CreateReportForm() {
   const [locations, setLocations] = useState<RefillPoint[]>([]);
   const [loadingLocations, setLoadingLocations] = useState(true);
   const [locationsError, setLocationsError] = useState<string | null>(null);
+  const [locationSearch, setLocationSearch] = useState("");
 
   const [refillPointId, setRefillPointId] = useState(preselectedId);
   const [reportType, setReportType] = useState<ReportType>("damaged_facility");
@@ -74,6 +92,32 @@ function CreateReportForm() {
       if (photoPreview) URL.revokeObjectURL(photoPreview);
     };
   }, [photoPreview]);
+
+  const selectedLocation = useMemo(
+    () => locations.find((loc) => String(loc.id) === refillPointId) ?? null,
+    [locations, refillPointId]
+  );
+
+  const filteredLocations = useMemo(() => {
+    const q = locationSearch.trim().toLowerCase();
+    if (!q) return locations;
+    return locations.filter((loc) => {
+      const name = loc.name.toLowerCase();
+      const address = loc.address.toLowerCase();
+      const category = (loc.category?.name || "").toLowerCase();
+      return name.includes(q) || address.includes(q) || category.includes(q);
+    });
+  }, [locations, locationSearch]);
+
+  const handleSelectLocation = (loc: RefillPoint) => {
+    setRefillPointId(String(loc.id));
+    setFieldErrors((prev) => {
+      if (!prev.refill_point_id) return prev;
+      const next = { ...prev };
+      delete next.refill_point_id;
+      return next;
+    });
+  };
 
   const handlePhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -150,11 +194,11 @@ function CreateReportForm() {
   return (
     <div className="max-w-2xl">
       <Card>
-        <CardBody>
+        <CardBody className="p-4 sm:p-6">
           {formError && (
             <div
               role="alert"
-              className="mb-5 flex items-start gap-2.5 rounded-md border border-danger-border bg-danger-soft px-3.5 py-3 text-xs leading-relaxed text-danger"
+              className="mb-5 flex items-start gap-2.5 rounded-xl border border-danger-border bg-danger-soft px-3.5 py-3 text-xs leading-relaxed text-danger"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{formError}</span>
@@ -164,40 +208,153 @@ function CreateReportForm() {
           <form onSubmit={handleSubmit} className="space-y-6" noValidate>
             <Field
               label="Lokasi Refill Station"
-              htmlFor="report-location"
+              htmlFor="report-location-search"
               required
+              hint="Daftar menampilkan titik isi ulang aktif & terverifikasi dari direktori resmi RefillMap."
               error={extractFirstValidationError(fieldErrors, "refill_point_id")}
             >
-              <Select
-                id="report-location"
-                value={refillPointId}
-                onChange={(e) => setRefillPointId(e.target.value)}
-                disabled={loadingLocations}
-                hasError={Boolean(fieldErrors.refill_point_id)}
-              >
-                <option value="">
-                  {loadingLocations
-                    ? "Memuat daftar lokasi..."
-                    : "Pilih lokasi yang dilaporkan"}
-                </option>
-                {locations.map((loc) => (
-                  <option key={loc.id} value={String(loc.id)}>
-                    {loc.name}
-                  </option>
-                ))}
-              </Select>
-              {locationsError && (
-                <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-danger-border bg-danger-soft px-3 py-2 text-xs text-danger">
-                  <span>Gagal memuat daftar lokasi: {locationsError}</span>
-                  <button
-                    type="button"
-                    onClick={() => void loadLocations()}
-                    className="shrink-0 font-semibold underline"
-                  >
-                    Coba lagi
-                  </button>
+              <div className="space-y-2.5">
+                {selectedLocation && (
+                  <div className="flex items-start justify-between gap-3 rounded-xl border border-brand bg-brand-soft/60 p-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <CheckCircle2
+                          className="h-3.5 w-3.5 shrink-0 text-brand"
+                          aria-hidden="true"
+                        />
+                        <span className="text-xs font-semibold text-brand">
+                          Lokasi terpilih
+                        </span>
+                        {selectedLocation.category?.name && (
+                          <Badge variant="brand">
+                            {selectedLocation.category.name}
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="mt-1 text-sm font-semibold text-ink">
+                        {selectedLocation.name}
+                      </p>
+                      <p className="mt-0.5 line-clamp-2 text-xs text-ink-secondary">
+                        {selectedLocation.address}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setRefillPointId("")}
+                      className="shrink-0 cursor-pointer rounded-lg border border-brand-soft-border bg-white px-2.5 py-1 text-xs font-medium text-brand hover:bg-brand-soft"
+                    >
+                      Ganti
+                    </button>
+                  </div>
+                )}
+
+                <div className="relative">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="report-location-search"
+                    type="search"
+                    value={locationSearch}
+                    onChange={(e) => setLocationSearch(e.target.value)}
+                    disabled={loadingLocations}
+                    placeholder={
+                      loadingLocations
+                        ? "Memuat daftar lokasi..."
+                        : "Cari nama stasiun, alamat, atau kategori..."
+                    }
+                    className={cn(
+                      "rf-control h-10 pr-9 pl-9 text-sm",
+                      Boolean(fieldErrors.refill_point_id) && "rf-control-error"
+                    )}
+                  />
+                  {locationSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setLocationSearch("")}
+                      aria-label="Hapus pencarian lokasi"
+                      className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-ink-muted hover:text-ink"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
-              )}
+
+                {locationsError ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger-border bg-danger-soft px-3.5 py-2.5 text-xs text-danger">
+                    <span>Gagal memuat daftar lokasi: {locationsError}</span>
+                    <button
+                      type="button"
+                      onClick={() => void loadLocations()}
+                      className="shrink-0 cursor-pointer font-semibold underline"
+                    >
+                      Coba lagi
+                    </button>
+                  </div>
+                ) : loadingLocations ? (
+                  <div className="space-y-2 rounded-xl border border-border bg-canvas/50 p-3">
+                    {Array.from({ length: 3 }).map((_, idx) => (
+                      <div
+                        key={idx}
+                        className="h-12 animate-pulse rounded-lg bg-surface-muted"
+                      />
+                    ))}
+                  </div>
+                ) : filteredLocations.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-border-strong bg-canvas/50 px-4 py-5 text-center text-xs text-ink-muted">
+                    Tidak ada lokasi yang cocok dengan &ldquo;{locationSearch}&rdquo;.
+                  </div>
+                ) : (
+                  <div
+                    role="listbox"
+                    aria-label="Daftar lokasi refill station"
+                    className="thin-scroll max-h-56 divide-y divide-border/80 overflow-y-auto rounded-xl border border-border bg-white"
+                  >
+                    {filteredLocations.map((loc) => {
+                      const isSelected = String(loc.id) === refillPointId;
+                      return (
+                        <button
+                          key={loc.id}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => handleSelectLocation(loc)}
+                          className={cn(
+                            "flex w-full cursor-pointer items-start justify-between gap-3 px-3.5 py-2.5 text-left transition-colors",
+                            isSelected
+                              ? "bg-brand-soft/75"
+                              : "hover:bg-canvas/70"
+                          )}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p
+                              className={cn(
+                                "truncate text-xs font-semibold sm:text-sm",
+                                isSelected ? "text-brand" : "text-ink"
+                              )}
+                            >
+                              {loc.name}
+                            </p>
+                            <p className="mt-0.5 flex items-start gap-1 text-[11px] text-ink-muted">
+                              <MapPin
+                                className="mt-0.5 h-3 w-3 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span className="line-clamp-1">{loc.address}</span>
+                            </p>
+                          </div>
+                          {loc.category?.name && (
+                            <span className="hidden shrink-0 rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-medium text-ink-secondary sm:inline-block">
+                              {loc.category.name}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </Field>
 
             <Field
@@ -263,7 +420,7 @@ function CreateReportForm() {
               error={extractFirstValidationError(fieldErrors, "photo")}
             >
               {photoPreview ? (
-                <div className="relative overflow-hidden rounded-md border border-border">
+                <div className="relative overflow-hidden rounded-xl border border-border">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={photoPreview}
@@ -295,10 +452,13 @@ function CreateReportForm() {
               )}
             </Field>
 
-            <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border pt-5">
+            <div className="grid grid-cols-2 gap-2.5 border-t border-border pt-5 sm:flex sm:items-center sm:justify-end">
               <Link
                 href="/my-reports"
-                className={buttonClassName({ variant: "outline" })}
+                className={buttonClassName({
+                  variant: "outline",
+                  className: "w-full sm:w-auto",
+                })}
               >
                 Batal
               </Link>
@@ -307,6 +467,7 @@ function CreateReportForm() {
                 variant="primary"
                 isLoading={submitting}
                 leftIcon={<Send className="h-4 w-4" />}
+                className="w-full sm:w-auto"
               >
                 Kirim Laporan
               </Button>

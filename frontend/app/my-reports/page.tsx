@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import {
   PlusCircle,
@@ -11,6 +11,7 @@ import {
   MapPin,
   UploadCloud,
   X,
+  Search,
 } from "lucide-react";
 import { UserShell } from "@/components/layout/UserShell";
 import { Button, buttonClassName } from "@/components/ui/Button";
@@ -21,6 +22,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { EmptyState, ErrorState, LoadingBlock } from "@/components/ui/States";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { useDebounce } from "@/hooks/useDebounce";
 import { reportService } from "@/services/report.service";
 import { ApiError, getErrorMessage } from "@/services/api";
 import {
@@ -43,7 +45,10 @@ export default function MyReportsPage() {
   const [reports, setReports] = useState<Report[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [statusFilter, setStatusFilter] = useState<ReportStatus | "">("");
+  const [searchInput, setSearchInput] = useState("");
   const [page, setPage] = useState(1);
+  const debouncedSearch = useDebounce(searchInput, 350);
+  const prevDebouncedSearchRef = useRef(debouncedSearch);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,6 +73,13 @@ export default function MyReportsPage() {
     };
   }, [editPhotoPreview]);
 
+  useEffect(() => {
+    if (prevDebouncedSearchRef.current !== debouncedSearch) {
+      prevDebouncedSearchRef.current = debouncedSearch;
+      setPage(1);
+    }
+  }, [debouncedSearch]);
+
   const loadReports = useCallback(
     async (signal?: AbortSignal) => {
       setLoading(true);
@@ -76,6 +88,7 @@ export default function MyReportsPage() {
         const res = await reportService.list(
           {
             status: statusFilter || undefined,
+            search: debouncedSearch.trim() || undefined,
             page,
             per_page: 10,
           },
@@ -92,7 +105,7 @@ export default function MyReportsPage() {
         }
       }
     },
-    [statusFilter, page]
+    [statusFilter, debouncedSearch, page]
   );
 
   useEffect(() => {
@@ -212,7 +225,7 @@ export default function MyReportsPage() {
           className={buttonClassName({
             variant: "primary",
             size: "md",
-            className: "rounded-full px-5",
+            className: "w-full rounded-full px-5 sm:w-auto",
           })}
         >
           <PlusCircle className="h-4 w-4" aria-hidden="true" />
@@ -220,8 +233,26 @@ export default function MyReportsPage() {
         </Link>
       }
     >
+      {/* Search & Status Filters */}
+      <div className="mb-4 rounded-2xl border border-border/90 bg-white p-3.5 sm:p-4">
+        <div className="relative max-w-md">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Cari lokasi atau isi laporan..."
+            aria-label="Cari lokasi atau isi laporan"
+            className="rf-control h-10 pr-3 pl-9 text-sm"
+          />
+        </div>
+      </div>
+
       {/* Status Tabs */}
-      <div className="mb-5 flex flex-wrap items-center gap-1.5">
+      <div className="-mx-4 mb-5 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
         <button
           type="button"
           onClick={() => {
@@ -229,7 +260,7 @@ export default function MyReportsPage() {
             setPage(1);
           }}
           className={cn(
-            "cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
+            "shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors",
             statusFilter === ""
               ? "border-brand bg-brand text-white"
               : "border-border bg-white text-ink-secondary hover:border-brand/40 hover:text-ink"
@@ -246,7 +277,7 @@ export default function MyReportsPage() {
               setPage(1);
             }}
             className={cn(
-              "cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
+              "shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors",
               statusFilter === status
                 ? "border-brand bg-brand text-white"
                 : "border-border bg-white text-ink-secondary hover:border-brand/40 hover:text-ink"
@@ -367,17 +398,19 @@ export default function MyReportsPage() {
             {reports.map((report) => (
               <div
                 key={report.id}
-                className="rounded-2xl border border-border/90 bg-white p-4"
+                className="rounded-2xl border border-border/90 bg-white p-3.5 sm:p-4"
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <ReportStatusBadge status={report.status} />
                   <span className="text-[11px] text-ink-muted">
                     {formatDateTime(report.created_at)}
                   </span>
                 </div>
-                <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-ink">
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-brand" />
-                  {report.refill_point?.name || `Lokasi #${report.refill_point_id}`}
+                <p className="mt-2.5 flex items-start gap-1.5 text-sm font-semibold text-ink">
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
+                  <span className="min-w-0 break-words">
+                    {report.refill_point?.name || `Lokasi #${report.refill_point_id}`}
+                  </span>
                 </p>
                 <p className="mt-1 text-xs font-medium text-ink-muted">
                   {REPORT_TYPE_LABELS[report.report_type] || report.report_type}
@@ -385,7 +418,7 @@ export default function MyReportsPage() {
                 <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-secondary">
                   {report.description}
                 </p>
-                <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
+                <div className="mt-3.5 flex flex-wrap gap-2 border-t border-border pt-3">
                   <Button
                     variant="outline"
                     size="sm"
@@ -394,6 +427,7 @@ export default function MyReportsPage() {
                       setDetailReport(report);
                     }}
                     leftIcon={<Eye className="h-3.5 w-3.5" />}
+                    className="h-9 flex-1"
                   >
                     Detail
                   </Button>
@@ -404,6 +438,7 @@ export default function MyReportsPage() {
                         size="sm"
                         onClick={() => openEditModal(report)}
                         leftIcon={<Pencil className="h-3.5 w-3.5" />}
+                        className="h-9 flex-1"
                       >
                         Edit
                       </Button>
@@ -411,7 +446,7 @@ export default function MyReportsPage() {
                         variant="ghost"
                         size="sm"
                         onClick={() => setDeleteTarget(report)}
-                        className="text-danger hover:bg-danger-soft"
+                        className="h-9 text-danger hover:bg-danger-soft"
                         leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                       >
                         Hapus

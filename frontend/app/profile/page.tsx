@@ -169,7 +169,7 @@ export default function ProfilePage() {
         {/* Left Account Summary */}
         <div className="lg:col-span-4">
           <Card>
-            <CardBody className="space-y-5 p-6">
+            <CardBody className="space-y-5 p-4 sm:p-6">
               <div className="flex items-center gap-4 border-b border-border/80 pb-5">
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand text-base font-bold text-white">
                   {isAdmin ? (
@@ -191,12 +191,12 @@ export default function ProfilePage() {
               </div>
 
               <dl className="space-y-3.5 text-sm">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                   <dt className="flex items-center gap-2 text-ink-muted">
                     <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
                     Email
                   </dt>
-                  <dd className="truncate font-medium text-ink">
+                  <dd className="min-w-0 break-all font-medium text-ink sm:truncate sm:text-right">
                     {user?.email || "—"}
                   </dd>
                 </div>
@@ -307,6 +307,7 @@ export default function ProfilePage() {
                     size="sm"
                     isLoading={savingProfile}
                     leftIcon={<Save className="h-3.5 w-3.5" />}
+                    className="h-9 w-full sm:h-8 sm:w-auto"
                   >
                     Simpan Profil
                   </Button>
@@ -426,6 +427,7 @@ export default function ProfilePage() {
                     variant="secondary"
                     size="sm"
                     isLoading={savingPassword}
+                    className="h-9 w-full sm:h-8 sm:w-auto"
                   >
                     Perbarui Kata Sandi
                   </Button>

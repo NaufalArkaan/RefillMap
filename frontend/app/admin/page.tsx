@@ -91,7 +91,11 @@ export default function AdminDashboardPage() {
       actions={
         <Link
           href="/admin/locations"
-          className={buttonClassName({ variant: "primary", size: "sm" })}
+          className={buttonClassName({
+            variant: "primary",
+            size: "sm",
+            className: "h-9 w-full sm:h-8 sm:w-auto",
+          })}
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           Kelola Lokasi
@@ -112,7 +116,7 @@ export default function AdminDashboardPage() {
 
           {/* Primary KPI Strip */}
           {stats && (
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               {[
                 {
                   label: "Total Lokasi",
@@ -149,13 +153,15 @@ export default function AdminDashboardPage() {
                   href: "/admin/reports?status=pending",
                   tone: "text-amber",
                 },
-              ].map((item) => {
+              ].map((item, idx) => {
                 const Icon = item.icon;
                 return (
                   <Link
                     key={item.label}
                     href={item.href}
-                    className="rounded-2xl border border-border/90 bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-xs"
+                    className={`rounded-2xl border border-border/90 bg-white p-3.5 transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-xs sm:p-4 ${
+                      idx === 0 ? "col-span-2 sm:col-span-1" : ""
+                    }`}
                   >
                     <div className="flex items-center justify-between text-ink-muted">
                       <span className="text-xs font-medium">{item.label}</span>
@@ -254,7 +260,7 @@ export default function AdminDashboardPage() {
                           className="flex flex-col justify-between gap-2 rounded-xl px-2 py-3.5 transition-colors hover:bg-canvas/70 sm:flex-row sm:items-center"
                         >
                           <div className="min-w-0">
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               <ReportStatusBadge status={report.status} />
                               <span className="text-xs text-ink-muted">
                                 {REPORT_TYPE_LABELS[report.report_type] ||

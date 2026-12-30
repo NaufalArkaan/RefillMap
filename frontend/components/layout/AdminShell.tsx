@@ -95,7 +95,10 @@ export function AdminShell({
         </button>
       </div>
 
-      <nav aria-label="Navigasi administrator" className="flex-1 space-y-1 p-3">
+      <nav
+        aria-label="Navigasi administrator"
+        className="thin-scroll flex-1 space-y-1 overflow-y-auto p-3"
+      >
         {ADMIN_NAV.map((item) => {
           const Icon = item.icon;
           const active = item.exact
@@ -185,7 +188,7 @@ export function AdminShell({
 
         {/* Main Panel */}
         <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border/80 bg-white/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+          <header className="sticky top-0 z-30 flex h-15 items-center justify-between gap-3 border-b border-border/80 bg-white/95 px-4 backdrop-blur-md sm:h-16 sm:gap-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
@@ -207,11 +210,23 @@ export function AdminShell({
               </div>
             </div>
             {actions && (
-              <div className="flex shrink-0 items-center gap-2">{actions}</div>
+              <div className="hidden shrink-0 items-center gap-2 sm:flex">
+                {actions}
+              </div>
             )}
           </header>
 
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 lg:px-8">
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
+            {(description || actions) && (
+              <div className="mb-4 flex flex-col gap-3 sm:hidden">
+                {description && (
+                  <p className="text-xs leading-relaxed text-ink-secondary">
+                    {description}
+                  </p>
+                )}
+                {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+              </div>
+            )}
             {children}
           </main>
         </div>
