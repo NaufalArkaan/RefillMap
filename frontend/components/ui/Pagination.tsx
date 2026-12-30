@@ -48,7 +48,7 @@ export function Pagination({
           onClick={() => onPageChange(current_page - 1)}
           disabled={current_page <= 1}
           aria-label="Halaman sebelumnya"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-white text-ink-secondary transition-colors enabled:cursor-pointer hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-white text-ink-secondary transition-colors enabled:cursor-pointer hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
@@ -69,7 +69,7 @@ export function Pagination({
               onClick={() => onPageChange(entry)}
               aria-current={entry === current_page ? "page" : undefined}
               className={cn(
-                "inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-md border px-2 text-xs font-medium transition-colors",
+                "inline-flex h-9 min-w-9 cursor-pointer items-center justify-center rounded-xl border px-2.5 text-xs font-semibold transition-colors",
                 entry === current_page
                   ? "border-brand bg-brand text-white"
                   : "border-border bg-white text-ink-secondary hover:bg-surface-muted hover:text-ink"
@@ -85,7 +85,7 @@ export function Pagination({
           onClick={() => onPageChange(current_page + 1)}
           disabled={current_page >= last_page}
           aria-label="Halaman berikutnya"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-white text-ink-secondary transition-colors enabled:cursor-pointer hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-white text-ink-secondary transition-colors enabled:cursor-pointer hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronRight className="h-4 w-4" />
         </button>

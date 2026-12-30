@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Lock, ShieldAlert } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { LoadingBlock } from "@/components/ui/States";
+import { ErrorState, LoadingBlock } from "@/components/ui/States";
 import { buttonClassName } from "@/components/ui/Button";
 import { Navbar } from "./Navbar";
 
@@ -17,7 +17,7 @@ export function RouteGuard({
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const { isLoading, isAuthenticated, isAdmin } = useAuth();
+  const { isLoading, authError, isAuthenticated, isAdmin, refreshUser } = useAuth();
   const [nextPath, setNextPath] = useState(pathname || "/dashboard");
 
   useEffect(() => {
@@ -41,16 +41,40 @@ export function RouteGuard({
     );
   }
 
+  if (authError && !isAuthenticated) {
+    return (
+      <div className="flex min-h-screen flex-col bg-canvas">
+        <Navbar />
+        <main className="mx-auto flex w-full max-w-lg flex-1 items-center px-4 py-16">
+          <ErrorState
+            title="Koneksi ke Server Terputus"
+            message={authError}
+            onRetry={() => void refreshUser()}
+            className="w-full"
+            action={
+              <Link
+                href="/explore"
+                className={buttonClassName({ variant: "outline", size: "sm" })}
+              >
+                Kembali ke Direktori
+              </Link>
+            }
+          />
+        </main>
+      </div>
+    );
+  }
+
   if (!isAuthenticated) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
         <Navbar />
         <main className="mx-auto flex w-full max-w-lg flex-1 items-center px-4 py-16">
-          <div className="w-full rounded-lg border border-border bg-white p-8 text-center">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand">
+          <div className="w-full rounded-2xl border border-border bg-white p-8 text-center">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-soft text-brand">
               <Lock className="h-5 w-5" />
             </div>
-            <h1 className="font-display text-2xl font-semibold text-ink">
+            <h1 className="font-display text-2xl font-bold text-ink">
               Masuk untuk Melanjutkan
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
@@ -76,11 +100,11 @@ export function RouteGuard({
       <div className="flex min-h-screen flex-col bg-canvas">
         <Navbar />
         <main className="mx-auto flex w-full max-w-lg flex-1 items-center px-4 py-16">
-          <div className="w-full rounded-lg border border-danger-border bg-white p-8 text-center">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-danger-soft text-danger">
+          <div className="w-full rounded-2xl border border-danger-border bg-white p-8 text-center">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-danger-soft text-danger">
               <ShieldAlert className="h-5 w-5" />
             </div>
-            <h1 className="font-display text-2xl font-semibold text-ink">
+            <h1 className="font-display text-2xl font-bold text-ink">
               Akses Terbatas untuk Admin
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-ink-secondary">

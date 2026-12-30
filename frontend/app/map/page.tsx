@@ -2,7 +2,16 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Search, List, Map as MapIcon, MapPin, Clock, ArrowUpRight } from "lucide-react";
+import {
+  Clock,
+  List,
+  Map as MapIcon,
+  MapPin,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  X,
+} from "lucide-react";
 import { Navbar } from "@/components/layout/Navbar";
 import { RefillMapView } from "@/components/map/RefillMapView";
 import { Select } from "@/components/ui/Input";
@@ -22,6 +31,7 @@ export default function MapPage() {
   const [locations, setLocations] = useState<RefillPoint[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileView, setMobileView] = useState<"map" | "list">("map");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +54,6 @@ export default function MapPage() {
           {
             search: debouncedSearch.trim() || undefined,
             category_id: categoryId || undefined,
-            // The API returns every status to admins; this page is the public map.
             is_active: true,
             is_verified: true,
           },
@@ -55,7 +64,6 @@ export default function MapPage() {
         if (err instanceof DOMException && err.name === "AbortError") return;
         setError(getErrorMessage(err));
       } finally {
-        // An aborted request must not end the loading state of its replacement.
         if (!signal?.aborted) setLoading(false);
       }
     },
@@ -68,61 +76,86 @@ export default function MapPage() {
     return () => controller.abort();
   }, [loadLocations]);
 
+  // Trigger Leaflet resize recalculation when desktop sidebar expands/collapses
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      window.dispatchEvent(new Event("resize"));
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [sidebarOpen, mobileView]);
+
+  const hasFilters = Boolean(searchInput.trim() || categoryId);
+
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-canvas">
       <Navbar />
 
-      {/* Mobile Tab Switcher */}
+      {/* Mobile View Switcher */}
       <div className="flex border-b border-border bg-white p-2 lg:hidden">
-        <div className="grid w-full grid-cols-2 gap-1 rounded-md bg-surface-muted p-1">
+        <div className="grid w-full grid-cols-2 gap-1 rounded-xl bg-surface-muted p-1">
           <button
             type="button"
             onClick={() => setMobileView("map")}
             className={cn(
-              "inline-flex items-center justify-center gap-1.5 rounded py-1.5 text-xs font-semibold transition-colors",
+              "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-colors",
               mobileView === "map"
                 ? "bg-white text-brand shadow-xs"
                 : "text-ink-secondary"
             )}
           >
-            <MapIcon className="h-3.5 w-3.5" />
+            <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
             Peta ({locations.length})
           </button>
           <button
             type="button"
             onClick={() => setMobileView("list")}
             className={cn(
-              "inline-flex items-center justify-center gap-1.5 rounded py-1.5 text-xs font-semibold transition-colors",
+              "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-colors",
               mobileView === "list"
                 ? "bg-white text-brand shadow-xs"
                 : "text-ink-secondary"
             )}
           >
-            <List className="h-3.5 w-3.5" />
+            <List className="h-3.5 w-3.5" aria-hidden="true" />
             Daftar ({locations.length})
           </button>
         </div>
       </div>
 
       {/* Main Split Workspace */}
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        {/* Left Directory Rail */}
+      <div className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
+        {/* Collapsible Left Sidebar */}
         <aside
+          aria-label="Daftar lokasi peta"
           className={cn(
-            "flex min-h-0 w-full flex-col border-border bg-white lg:w-92.5 lg:flex-none lg:border-r",
-            mobileView === "map" ? "shrink-0" : "flex-1"
+            "flex min-h-0 flex-col border-border bg-white transition-all duration-200 lg:border-r",
+            mobileView === "map" ? "shrink-0" : "flex-1",
+            sidebarOpen
+              ? "w-full lg:w-[372px] lg:flex-none"
+              : "w-full lg:w-0 lg:overflow-hidden lg:border-r-0"
           )}
         >
-          <div className="grid grid-cols-2 gap-2 border-b border-border p-3 lg:grid-cols-1 lg:gap-3 lg:p-4">
-            <div className="hidden lg:block">
-              <h1 className="font-display text-xl font-semibold text-ink">
-                Peta Refill Station
-              </h1>
-              <p className="text-xs text-ink-muted">
-                {loading
-                  ? "Memuat koordinat lokasi..."
-                  : `${locations.length} lokasi aktif & terverifikasi`}
-              </p>
+          <div className="grid grid-cols-2 gap-2 border-b border-border/80 p-3 lg:grid-cols-1 lg:gap-3 lg:p-4">
+            <div className="hidden items-start justify-between gap-2 lg:flex">
+              <div>
+                <h1 className="font-display text-lg font-bold text-ink">
+                  Peta Titik Isi Ulang
+                </h1>
+                <p className="mt-0.5 text-xs text-ink-muted">
+                  {loading
+                    ? "Memuat lokasi..."
+                    : `${locations.length} lokasi aktif & terverifikasi`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(false)}
+                aria-label="Tutup panel daftar lokasi"
+                title="Sembunyikan daftar lokasi"
+                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink"
+              >
+                <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+              </button>
             </div>
 
             <div className="relative">
@@ -136,23 +169,39 @@ export default function MapPage() {
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Cari lokasi di peta..."
                 aria-label="Cari lokasi di peta"
-                className="rf-control h-9 pr-3 pl-9 text-xs"
+                className="rf-control h-9.5 pr-3 pl-9 text-xs"
               />
             </div>
 
-            <Select
-              aria-label="Filter kategori peta"
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              className="h-9 text-xs"
-            >
-              <option value="">Semua Kategori</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={String(cat.id)}>
-                  {cat.name}
-                </option>
-              ))}
-            </Select>
+            <div className="flex items-center gap-2">
+              <Select
+                aria-label="Filter kategori peta"
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                className="h-9.5 text-xs"
+              >
+                <option value="">Semua Kategori</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={String(cat.id)}>
+                    {cat.name}
+                  </option>
+                ))}
+              </Select>
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput("");
+                    setCategoryId("");
+                  }}
+                  aria-label="Reset filter peta"
+                  title="Reset filter"
+                  className="inline-flex h-9.5 w-9.5 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border text-ink-muted hover:bg-surface-muted hover:text-ink"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
           </div>
 
           <div
@@ -166,7 +215,7 @@ export default function MapPage() {
                 {Array.from({ length: 5 }).map((_, i) => (
                   <div
                     key={i}
-                    className="h-24 animate-pulse rounded-md bg-surface-muted"
+                    className="h-24 animate-pulse rounded-xl bg-surface-muted"
                   />
                 ))}
               </div>
@@ -204,34 +253,36 @@ export default function MapPage() {
                           }
                         }}
                         className={cn(
-                          "cursor-pointer rounded-md border p-3 transition-colors",
+                          "cursor-pointer rounded-xl border p-3.5 transition-all",
                           selected
-                            ? "border-brand bg-brand-soft/60"
-                            : "border-border bg-white hover:border-border-strong hover:bg-canvas/50"
+                            ? "border-brand bg-brand-soft/65 shadow-xs"
+                            : "border-border/90 bg-white hover:border-brand/40 hover:bg-canvas/70"
                         )}
                       >
-                        <p className="text-[10px] font-semibold tracking-wider text-brand-mid uppercase">
+                        <p className="text-[11px] font-semibold text-water">
                           {loc.category?.name || "Refill Station"}
                         </p>
-                        <h2 className="mt-0.5 text-sm font-semibold text-ink">
+                        <h2 className="mt-0.5 text-sm font-bold text-ink">
                           {loc.name}
                         </h2>
-                        <p className="mt-1 flex items-start gap-1 text-xs text-ink-secondary">
-                          <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-ink-muted" />
+                        <p className="mt-1 flex items-start gap-1.5 text-xs text-ink-secondary">
+                          <MapPin
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-muted"
+                            aria-hidden="true"
+                          />
                           <span className="line-clamp-1">{loc.address}</span>
                         </p>
                         <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-border/70 pt-2 text-[11px]">
                           <span className="inline-flex items-center gap-1 text-ink-muted">
-                            <Clock className="h-3 w-3" />
+                            <Clock className="h-3 w-3" aria-hidden="true" />
                             {loc.operating_hours || "—"}
                           </span>
                           <Link
                             href={`/locations/${loc.id}`}
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-0.5 font-semibold text-brand hover:underline"
+                            className="inline-flex items-center font-semibold text-brand hover:underline"
                           >
                             Detail
-                            <ArrowUpRight className="h-3 w-3" />
                           </Link>
                         </div>
                       </div>
@@ -243,13 +294,26 @@ export default function MapPage() {
           </div>
         </aside>
 
-        {/* Right Interactive Map Canvas */}
+        {/* Maximized Interactive Map Canvas */}
         <section
           className={cn(
-            "relative min-h-0 flex-1 p-2 sm:p-3 lg:block",
+            "relative min-h-0 flex-1 lg:block",
             mobileView === "list" ? "hidden lg:block" : "block"
           )}
         >
+          {/* Floating Toggle to Reopen Sidebar on Desktop */}
+          {!sidebarOpen && (
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Buka daftar lokasi"
+              className="absolute top-3 left-14 z-[450] hidden cursor-pointer items-center gap-2 rounded-full border border-border bg-white/95 px-3.5 py-2 text-xs font-semibold text-ink shadow-md backdrop-blur-xs transition-colors hover:border-brand/40 hover:text-brand lg:inline-flex"
+            >
+              <PanelLeftOpen className="h-4 w-4 text-brand" aria-hidden="true" />
+              Daftar Lokasi ({locations.length})
+            </button>
+          )}
+
           <RefillMapView
             locations={locations}
             selectedId={selectedId}
@@ -258,6 +322,7 @@ export default function MapPage() {
               setSelectedId((current) => (current === loc.id ? null : current))
             }
             heightClassName="h-full"
+            className="rounded-none border-0"
             isLoading={loading}
             error={error}
             onRetry={() => void loadLocations()}

@@ -21,21 +21,21 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-brand text-white border border-brand hover:bg-brand-hover hover:border-brand-hover active:translate-y-px",
+    "bg-brand text-white border border-brand hover:bg-brand-hover hover:border-brand-hover shadow-[0_1px_2px_rgba(22,64,48,0.16)] active:translate-y-px",
   secondary:
-    "bg-brand-soft text-brand border border-brand-soft-border hover:bg-[#dae6df]",
+    "bg-brand-soft text-brand border border-brand-soft-border hover:bg-[#dcece3]",
   outline:
-    "bg-white text-ink border border-border-strong hover:bg-surface-muted/70 hover:border-ink/40",
+    "bg-white text-ink border border-border-strong hover:bg-surface-muted/70 hover:border-brand/40",
   ghost:
     "bg-transparent text-ink-secondary border border-transparent hover:bg-surface-muted hover:text-ink",
   danger:
-    "bg-danger text-white border border-danger hover:bg-[#822223] active:translate-y-px",
+    "bg-danger text-white border border-danger hover:bg-[#931c13] active:translate-y-px",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-xs gap-1.5",
-  md: "h-10 px-4 text-sm gap-2",
-  lg: "h-11 px-5 text-sm gap-2",
+  sm: "h-8.5 px-3.5 text-xs gap-1.5",
+  md: "h-10 px-4.5 text-sm gap-2",
+  lg: "h-11.5 px-5.5 text-sm gap-2",
 };
 
 export function buttonClassName({
@@ -48,7 +48,7 @@ export function buttonClassName({
   className?: string;
 } = {}): string {
   return cn(
-    "inline-flex shrink-0 items-center justify-center rounded-md font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer",
+    "inline-flex shrink-0 items-center justify-center rounded-xl font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer",
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
     className
@@ -77,7 +77,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         disabled={disabled || isLoading}
         className={cn(
-          "inline-flex shrink-0 items-center justify-center rounded-md font-medium whitespace-nowrap transition-colors duration-150 enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-55",
+          "inline-flex shrink-0 items-center justify-center rounded-xl font-semibold whitespace-nowrap transition-all duration-150 enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-55",
           VARIANT_CLASSES[variant],
           SIZE_CLASSES[size],
           className

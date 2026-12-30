@@ -11,7 +11,6 @@ import {
   Users,
   Menu,
   X,
-  ArrowUpRight,
   LogOut,
   ShieldCheck,
 } from "lucide-react";
@@ -69,7 +68,7 @@ export function AdminShell({
   };
 
   const renderSidebarContent = () => (
-    <div className="flex h-full flex-col bg-[#14261f] text-[#e6ede8]">
+    <div className="flex h-full flex-col bg-[#063B38] text-[#DDF0ED]">
       <div className="flex h-16 items-center justify-between border-b border-white/10 px-5">
         <Link
           href="/admin"
@@ -78,10 +77,10 @@ export function AdminShell({
         >
           <BrandMark tone="light" className="h-6 w-6" />
           <div>
-            <p className="font-display text-base leading-none font-semibold">
+            <p className="font-display text-base leading-none font-bold">
               RefillMap
             </p>
-            <p className="mt-0.5 text-[10px] font-medium tracking-wider text-[#8fa998] uppercase">
+            <p className="mt-0.5 text-[10px] font-medium tracking-wider text-[#5EEAD4] uppercase">
               Konsol Admin
             </p>
           </div>
@@ -90,7 +89,7 @@ export function AdminShell({
           type="button"
           onClick={() => setSidebarOpen(false)}
           aria-label="Tutup navigasi admin"
-          className="rounded p-1 text-[#9cb4a4] hover:bg-white/10 hover:text-white lg:hidden"
+          className="rounded-lg p-1 text-[#99CBC3] hover:bg-white/10 hover:text-white lg:hidden"
         >
           <X className="h-5 w-5" />
         </button>
@@ -106,12 +105,13 @@ export function AdminShell({
             <Link
               key={item.href}
               href={item.href}
+              aria-current={active ? "page" : undefined}
               onClick={() => setSidebarOpen(false)}
               className={cn(
-                "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
+                "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors",
                 active
-                  ? "bg-brand-mid text-white"
-                  : "text-[#bfd0c5] hover:bg-white/8 hover:text-white"
+                  ? "bg-[#087D70] text-white"
+                  : "text-[#BFE0DB] hover:bg-white/8 hover:text-white"
               )}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -120,27 +120,26 @@ export function AdminShell({
           );
         })}
 
-        <div className="my-4 border-t border-white/10" />
+        <hr aria-hidden="true" className="my-4 border-white/10" />
 
         <Link
           href="/explore"
-          className="flex items-center justify-between rounded-md px-3 py-2 text-xs font-medium text-[#9fb6a7] transition-colors hover:bg-white/8 hover:text-white"
+          className="flex items-center justify-between rounded-xl px-3.5 py-2 text-xs font-medium text-[#99CBC3] transition-colors hover:bg-white/8 hover:text-white"
         >
           <span>Lihat Situs Publik</span>
-          <ArrowUpRight className="h-3.5 w-3.5" />
         </Link>
       </nav>
 
       <div className="border-t border-white/10 p-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-mid text-white">
-            <ShieldCheck className="h-4 w-4" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#087D70] text-white">
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-semibold text-white">
               {user?.name || "Administrator"}
             </p>
-            <p className="truncate text-[11px] text-[#9fb6a7]">
+            <p className="truncate text-[11px] text-[#99CBC3]">
               {user?.email || "admin"}
             </p>
           </div>
@@ -148,9 +147,9 @@ export function AdminShell({
         <button
           type="button"
           onClick={handleLogout}
-          className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-white/15 px-3 py-1.5 text-xs font-medium text-[#d7e3db] transition-colors hover:bg-white/10 hover:text-white"
+          className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/15 px-3 py-2 text-xs font-medium text-[#DDF0ED] transition-colors hover:bg-white/10 hover:text-white"
         >
-          <LogOut className="h-3.5 w-3.5" />
+          <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
           Keluar
         </button>
       </div>
@@ -159,9 +158,9 @@ export function AdminShell({
 
   return (
     <RouteGuard requireAdmin>
-      <div className="flex min-h-screen bg-[#f2f0ea]">
+      <div className="flex min-h-screen bg-canvas">
         {/* Desktop Sidebar */}
-        <aside className="hidden w-60 shrink-0 lg:fixed lg:inset-y-0 lg:flex lg:flex-col">
+        <aside className="hidden w-64 shrink-0 lg:fixed lg:inset-y-0 lg:flex lg:flex-col">
           {renderSidebarContent()}
         </aside>
 
@@ -174,7 +173,7 @@ export function AdminShell({
             aria-label="Navigasi administrator"
           >
             <div
-              className="fixed inset-0 bg-[#101813]/55"
+              className="fixed inset-0 bg-[#101D17]/55 backdrop-blur-[2px]"
               onClick={() => setSidebarOpen(false)}
               aria-hidden="true"
             />
@@ -185,21 +184,21 @@ export function AdminShell({
         )}
 
         {/* Main Panel */}
-        <div className="flex min-w-0 flex-1 flex-col lg:pl-60">
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border bg-white px-4 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border/80 bg-white/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
                 onClick={() => setSidebarOpen(true)}
                 aria-label="Buka navigasi admin"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border text-ink hover:bg-surface-muted lg:hidden"
+                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border text-ink hover:bg-surface-muted lg:hidden"
               >
                 <Menu className="h-5 w-5" />
               </button>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-ink">
+                <h1 className="truncate font-display text-base font-bold text-ink">
                   {title}
-                </p>
+                </h1>
                 {description && (
                   <p className="hidden truncate text-xs text-ink-muted sm:block">
                     {description}
@@ -212,7 +211,7 @@ export function AdminShell({
             )}
           </header>
 
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 lg:px-8">
             {children}
           </main>
         </div>

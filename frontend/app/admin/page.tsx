@@ -8,7 +8,6 @@ import {
   Users,
   Flag,
   Clock,
-  ArrowRight,
   Plus,
 } from "lucide-react";
 import { AdminShell } from "@/components/layout/AdminShell";
@@ -156,14 +155,14 @@ export default function AdminDashboardPage() {
                   <Link
                     key={item.label}
                     href={item.href}
-                    className="rounded-lg border border-border bg-white p-4 transition-colors hover:border-brand/40"
+                    className="rounded-2xl border border-border/90 bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-xs"
                   >
                     <div className="flex items-center justify-between text-ink-muted">
                       <span className="text-xs font-medium">{item.label}</span>
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </div>
                     <p
-                      className={`mt-2 font-display text-3xl font-semibold ${item.tone}`}
+                      className={`mt-2.5 font-display text-3xl font-bold ${item.tone}`}
                     >
                       {item.value}
                     </p>
@@ -232,10 +231,9 @@ export default function AdminDashboardPage() {
                 </h2>
                 <Link
                   href="/admin/reports"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                  className="text-xs font-semibold text-brand hover:underline"
                 >
                   Semua Laporan
-                  <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </CardHeader>
               <CardBody>
@@ -250,29 +248,31 @@ export default function AdminDashboardPage() {
                 ) : (
                   <ul className="divide-y divide-border">
                     {pendingReports.map((report) => (
-                      <li
-                        key={report.id}
-                        className="flex flex-col justify-between gap-2 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <ReportStatusBadge status={report.status} />
-                            <span className="text-xs text-ink-muted">
-                              {REPORT_TYPE_LABELS[report.report_type] ||
-                                report.report_type}
-                            </span>
+                      <li key={report.id} className="first:pt-0 last:pb-0">
+                        <Link
+                          href="/admin/reports?status=pending"
+                          className="flex flex-col justify-between gap-2 rounded-xl px-2 py-3.5 transition-colors hover:bg-canvas/70 sm:flex-row sm:items-center"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <ReportStatusBadge status={report.status} />
+                              <span className="text-xs text-ink-muted">
+                                {REPORT_TYPE_LABELS[report.report_type] ||
+                                  report.report_type}
+                              </span>
+                            </div>
+                            <p className="mt-1 truncate text-sm font-semibold text-ink">
+                              {report.refill_point?.name ||
+                                `Lokasi #${report.refill_point_id}`}
+                            </p>
+                            <p className="line-clamp-1 text-xs text-ink-secondary">
+                              {report.description}
+                            </p>
                           </div>
-                          <p className="mt-1 truncate text-sm font-semibold text-ink">
-                            {report.refill_point?.name ||
-                              `Lokasi #${report.refill_point_id}`}
-                          </p>
-                          <p className="line-clamp-1 text-xs text-ink-secondary">
-                            {report.description}
-                          </p>
-                        </div>
-                        <span className="shrink-0 text-xs text-ink-muted">
-                          {formatDate(report.created_at)}
-                        </span>
+                          <span className="shrink-0 text-xs text-ink-muted">
+                            {formatDate(report.created_at)}
+                          </span>
+                        </Link>
                       </li>
                     ))}
                   </ul>

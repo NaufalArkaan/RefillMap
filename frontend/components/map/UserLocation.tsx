@@ -19,7 +19,7 @@ export function UserLocation({ position }: { position: UserPosition }) {
         center={position.coords}
         radius={position.accuracy}
         interactive={false}
-        pathOptions={{ color: "#1d5b79", weight: 1, fillOpacity: 0.1 }}
+        pathOptions={{ color: "#0284c7", weight: 1.5, fillOpacity: 0.12 }}
       />
       <Marker position={position.coords} icon={USER_ICON} alt="Posisi Anda">
         <Popup minWidth={150}>

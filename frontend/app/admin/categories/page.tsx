@@ -172,7 +172,7 @@ export default function AdminCategoriesPage() {
         </Button>
       }
     >
-      <div className="mb-5 rounded-lg border border-border bg-white p-4">
+      <div className="mb-5 rounded-2xl border border-border/90 bg-white p-4">
         <div className="relative max-w-md">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted" />
           <input
@@ -207,7 +207,7 @@ export default function AdminCategoriesPage() {
         />
       ) : (
         <>
-          <div className="hidden overflow-hidden rounded-lg border border-border bg-white md:block">
+          <div className="hidden overflow-hidden rounded-2xl border border-border/90 bg-white md:block">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-border bg-surface-muted/70 text-xs font-semibold tracking-wide text-ink-secondary uppercase">
@@ -270,7 +270,7 @@ export default function AdminCategoriesPage() {
             {categories.map((cat) => (
               <div
                 key={cat.id}
-                className="rounded-lg border border-border bg-white p-4"
+                className="rounded-2xl border border-border/90 bg-white p-4"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">

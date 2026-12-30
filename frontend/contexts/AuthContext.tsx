@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { authService } from "@/services/auth.service";
-import { ApiError, onUnauthorized } from "@/services/api";
+import { ApiError, getErrorMessage, onUnauthorized } from "@/services/api";
 import { clearStoredToken, getStoredToken, setStoredToken } from "@/lib/token";
 import type { LoginInput, RegisterInput, User } from "@/types";
 
@@ -17,12 +17,14 @@ interface AuthContextValue {
   user: User | null;
   token: string | null;
   isLoading: boolean;
+  authError: string | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
   login: (payload: LoginInput) => Promise<User>;
   register: (payload: RegisterInput) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<User | null>;
+  updateUser: (nextUser: User) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -31,17 +33,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const refreshUser = useCallback(async (): Promise<User | null> => {
     const stored = getStoredToken();
     if (!stored) {
       setUser(null);
       setToken(null);
+      setAuthError(null);
       setIsLoading(false);
       return null;
     }
 
     setToken(stored);
+    setAuthError(null);
+    setIsLoading(true);
     try {
       const response = await authService.me();
       setUser(response.data);
@@ -51,6 +57,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         clearStoredToken();
         setToken(null);
         setUser(null);
+        setAuthError(null);
+      } else {
+        setAuthError(
+          getErrorMessage(
+            error,
+            "Tidak dapat terhubung ke server untuk memverifikasi sesi."
+          )
+        );
       }
       return null;
     } finally {
@@ -67,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearStoredToken();
       setToken(null);
       setUser(null);
+      setAuthError(null);
     });
   }, []);
 
@@ -75,16 +90,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStoredToken(response.data.token);
     setToken(response.data.token);
     setUser(response.data.user);
+    setAuthError(null);
     return response.data.user;
   }, []);
 
   const register = useCallback(async (payload: RegisterInput): Promise<User> => {
     const response = await authService.register(payload);
-    if (response.data.token) {
-      setStoredToken(response.data.token);
-      setToken(response.data.token);
-    }
-    setUser(response.data.user);
+    // Registration only creates the account; never authenticate or store tokens automatically.
+    clearStoredToken();
+    setToken(null);
+    setUser(null);
+    setAuthError(null);
     return response.data.user;
   }, []);
 
@@ -99,7 +115,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearStoredToken();
       setToken(null);
       setUser(null);
+      setAuthError(null);
     }
+  }, []);
+
+  const updateUser = useCallback((nextUser: User) => {
+    setUser(nextUser);
   }, []);
 
   return (
@@ -108,12 +129,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         token,
         isLoading,
+        authError,
         isAuthenticated: Boolean(user && token),
         isAdmin: user?.role === "admin",
         login,
         register,
         logout,
         refreshUser,
+        updateUser,
       }}
     >
       {children}

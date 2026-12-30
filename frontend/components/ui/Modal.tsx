@@ -68,7 +68,7 @@ export function Modal({
       />
       <div
         className={cn(
-          "relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-xl border border-border bg-white shadow-[0_24px_64px_-16px_rgba(20,26,22,0.32)] sm:rounded-lg",
+          "relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-border bg-white shadow-[0_24px_64px_-16px_rgba(18,33,26,0.28)] sm:rounded-2xl",
           sizeClasses[size]
         )}
       >

@@ -26,7 +26,7 @@ export function MapFrame({
       role="region"
       aria-label={label}
       className={cn(
-        "relative isolate w-full overflow-hidden rounded-lg border border-border bg-surface-muted",
+        "relative isolate w-full overflow-hidden rounded-xl border border-border bg-surface-muted",
         heightClassName,
         className
       )}

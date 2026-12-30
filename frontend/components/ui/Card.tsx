@@ -8,7 +8,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-lg border border-border bg-surface",
+        "rounded-2xl border border-border/90 bg-surface",
         className
       )}
       {...props}
@@ -22,7 +22,7 @@ export function CardHeader({
 }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("border-b border-border px-5 py-4", className)}
+      className={cn("border-b border-border/80 px-5 py-4", className)}
       {...props}
     />
   );

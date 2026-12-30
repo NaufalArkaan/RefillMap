@@ -259,6 +259,7 @@ class RefillPointController extends Controller
         if (
             $imageToDelete !== null
             && str_starts_with($imageToDelete, 'refill-points/')
+            && ! str_contains($imageToDelete, '..')
             && Storage::disk('public')->exists($imageToDelete)
         ) {
             Storage::disk('public')->delete($imageToDelete);

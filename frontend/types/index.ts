@@ -106,6 +106,10 @@ export interface AuthPayload {
   token: string;
 }
 
+export interface RegisterPayload {
+  user: User;
+}
+
 export interface LoginInput {
   email: string;
   password: string;
@@ -116,6 +120,14 @@ export interface RegisterInput {
   email: string;
   password: string;
   password_confirmation: string;
+}
+
+export interface UpdateProfileInput {
+  name: string;
+  email: string;
+  current_password?: string;
+  password?: string;
+  password_confirmation?: string;
 }
 
 export interface RefillPointQuery {

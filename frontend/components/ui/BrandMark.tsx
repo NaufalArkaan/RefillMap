@@ -1,8 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Bespoke RefillMap geometric emblem: a civic location pin enclosing a crisp
- * water droplet cut-out. Simple, memorable, works cleanly at 20px-40px.
+ * RefillMap geometric emblem: eco location pin with crisp water droplet cutout.
  */
 export function BrandMark({
   className,
@@ -11,8 +10,8 @@ export function BrandMark({
   className?: string;
   tone?: "dark" | "light";
 }) {
-  const fill = tone === "dark" ? "#1B4332" : "#FFFFFF";
-  const inner = tone === "dark" ? "#F6F4EE" : "#1B4332";
+  const fill = tone === "dark" ? "#164030" : "#FFFFFF";
+  const inner = tone === "dark" ? "#E8F6FB" : "#164030";
 
   return (
     <svg

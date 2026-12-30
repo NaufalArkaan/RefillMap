@@ -50,6 +50,8 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function (): void {
         ->name('api.auth.logout');
     Route::get('/user', [AuthController::class, 'me'])
         ->name('api.auth.me');
+    Route::put('/user', [AuthController::class, 'updateProfile'])
+        ->name('api.auth.update-profile');
 
     Route::get('/reports', [ReportController::class, 'index'])
         ->name('api.reports.index');

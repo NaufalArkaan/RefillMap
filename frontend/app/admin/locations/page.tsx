@@ -341,7 +341,7 @@ export default function AdminLocationsPage() {
       }
     >
       {/* Filters */}
-      <div className="mb-5 grid gap-3 rounded-lg border border-border bg-white p-4 md:grid-cols-12">
+      <div className="mb-5 grid gap-3 rounded-2xl border border-border/90 bg-white p-4 md:grid-cols-12">
         <div className="relative md:col-span-5">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted" />
           <input
@@ -422,7 +422,7 @@ export default function AdminLocationsPage() {
       ) : (
         <>
           {/* Desktop Table */}
-          <div className="hidden overflow-hidden rounded-lg border border-border bg-white md:block">
+          <div className="hidden overflow-hidden rounded-2xl border border-border/90 bg-white md:block">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-border bg-surface-muted/70 text-xs font-semibold tracking-wide text-ink-secondary uppercase">
@@ -494,7 +494,7 @@ export default function AdminLocationsPage() {
             {locations.map((loc) => (
               <div
                 key={loc.id}
-                className="rounded-lg border border-border bg-white p-4"
+                className="rounded-2xl border border-border/90 bg-white p-4"
               >
                 <div className="flex flex-wrap gap-1.5">
                   <Badge variant={loc.is_active ? "brand" : "danger"} dot>

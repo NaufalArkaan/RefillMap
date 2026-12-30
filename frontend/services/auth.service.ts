@@ -4,12 +4,14 @@ import type {
   AuthPayload,
   LoginInput,
   RegisterInput,
+  RegisterPayload,
+  UpdateProfileInput,
   User,
 } from "@/types";
 
 export const authService = {
   register(payload: RegisterInput) {
-    return apiRequest<ApiResponse<AuthPayload>>("/register", {
+    return apiRequest<ApiResponse<RegisterPayload>>("/register", {
       method: "POST",
       body: payload,
     });
@@ -34,6 +36,14 @@ export const authService = {
       method: "GET",
       requiresAuth: true,
       signal,
+    });
+  },
+
+  updateProfile(payload: UpdateProfileInput) {
+    return apiRequest<ApiResponse<User>>("/user", {
+      method: "PUT",
+      body: payload,
+      requiresAuth: true,
     });
   },
 };

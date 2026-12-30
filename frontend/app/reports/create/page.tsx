@@ -212,10 +212,10 @@ function CreateReportForm() {
                     <label
                       key={type}
                       className={cn(
-                        "flex cursor-pointer items-start gap-2.5 rounded-md border p-3 transition-colors",
+                        "flex cursor-pointer items-start gap-2.5 rounded-xl border p-3.5 transition-colors",
                         selected
-                          ? "border-brand bg-brand-soft/60"
-                          : "border-border bg-white hover:border-border-strong"
+                          ? "border-brand bg-brand-soft/65"
+                          : "border-border bg-white hover:border-brand/40"
                       )}
                     >
                       <input
@@ -280,7 +280,7 @@ function CreateReportForm() {
                   </button>
                 </div>
               ) : (
-                <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border-strong bg-canvas/60 px-4 py-7 text-center transition-colors hover:border-brand hover:bg-brand-soft/30">
+                <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border-strong bg-canvas/60 px-4 py-7 text-center transition-colors hover:border-brand hover:bg-brand-soft/30">
                   <UploadCloud className="h-6 w-6 text-brand" />
                   <span className="text-xs font-medium text-ink">
                     Klik untuk memilih foto dari perangkat

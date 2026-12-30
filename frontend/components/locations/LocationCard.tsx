@@ -2,69 +2,78 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { MapPin, Clock, ArrowUpRight, CheckCircle2, Droplets } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
+import { MapPin, Clock, CheckCircle2 } from "lucide-react";
+import { CategoryIllustration } from "./CategoryIllustration";
 import { FACILITY_LABELS } from "@/lib/constants";
-import { resolveMediaUrl, stripDemoTag } from "@/lib/utils";
+import { cn, resolveMediaUrl, stripDemoTag } from "@/lib/utils";
 import type { RefillPoint } from "@/types";
 
-export function LocationCard({ location }: { location: RefillPoint }) {
+export function LocationCard({
+  location,
+  compact = false,
+}: {
+  location: RefillPoint;
+  compact?: boolean;
+}) {
   const [imageError, setImageError] = useState(false);
   const imageUrl = !imageError ? resolveMediaUrl(location.image) : null;
-  const { clean: description, isDemo } = stripDemoTag(location.description);
+  const { clean: description } = stripDemoTag(location.description);
   const facilities = Array.isArray(location.facilities) ? location.facilities : [];
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-white transition-colors hover:border-border-strong">
+    <article
+      className={cn(
+        "group flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/35 hover:shadow-[0_12px_26px_-14px_rgba(22,64,48,0.14)]"
+      )}
+    >
       <Link
         href={`/locations/${location.id}`}
-        className="relative block h-40 w-full overflow-hidden border-b border-border bg-surface-muted"
+        className={cn(
+          "relative block w-full shrink-0 overflow-hidden border-b border-border/60 bg-surface-muted",
+          compact ? "h-32" : "h-40"
+        )}
       >
         {imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={imageUrl}
             alt={location.name}
+            loading="lazy"
+            decoding="async"
             onError={() => setImageError(true)}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="bg-topo-subtle flex h-full w-full flex-col justify-between bg-[#eaefe9] p-4">
-            <div className="flex items-start justify-between gap-2">
-              <span className="inline-flex items-center gap-1 rounded bg-white/90 px-2 py-0.5 text-[11px] font-medium text-brand border border-brand-soft-border">
-                <Droplets className="h-3 w-3" aria-hidden="true" />
-                {location.category?.name || "Refill Station"}
-              </span>
-              {location.is_verified && (
-                <span
-                  title="Lokasi terverifikasi"
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand text-white"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-              )}
-            </div>
-            <p className="font-mono text-[11px] text-brand/70">
-              {Number(location.latitude).toFixed(4)},{" "}
-              {Number(location.longitude).toFixed(4)}
-            </p>
-          </div>
+          <CategoryIllustration
+            categorySlug={location.category?.slug}
+            categoryName={location.category?.name}
+            compact
+            showLabel={false}
+          />
+        )}
+
+        {location.is_verified && (
+          <span
+            title="Lokasi terverifikasi"
+            className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-white/92 px-2.5 py-0.5 text-[11px] font-semibold text-brand shadow-xs backdrop-blur-xs"
+          >
+            <CheckCircle2 className="h-3 w-3 text-brand" aria-hidden="true" />
+            Terverifikasi
+          </span>
         )}
       </Link>
 
-      <div className="flex flex-1 flex-col p-4">
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-[11px] font-semibold tracking-wide text-brand-mid uppercase">
-            {location.category?.name || "Kategori Umum"}
-          </span>
-          {isDemo && (
-            <Badge variant="neutral" className="px-1.5 py-0 text-[10px]">
-              Demo
-            </Badge>
-          )}
-        </div>
+      <div className={cn("flex flex-1 flex-col", compact ? "p-4" : "p-5")}>
+        <p className="truncate text-[11px] font-semibold tracking-wide text-brand-sage uppercase">
+          {location.category?.name || "Refill Station"}
+        </p>
 
-        <h3 className="mt-1.5 font-display text-lg leading-snug font-semibold text-ink">
+        <h3
+          className={cn(
+            "mt-1 line-clamp-2 leading-snug font-bold text-ink",
+            compact ? "text-[15px]" : "text-base"
+          )}
+        >
           <Link
             href={`/locations/${location.id}`}
             className="transition-colors group-hover:text-brand"
@@ -74,11 +83,14 @@ export function LocationCard({ location }: { location: RefillPoint }) {
         </h3>
 
         <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-ink-secondary">
-          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+          <MapPin
+            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-muted"
+            aria-hidden="true"
+          />
           <span className="line-clamp-2">{location.address}</span>
         </p>
 
-        {description && (
+        {!compact && description && (
           <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-ink-muted">
             {description}
           </p>
@@ -89,21 +101,21 @@ export function LocationCard({ location }: { location: RefillPoint }) {
             {facilities.slice(0, 2).map((facility) => (
               <span
                 key={facility}
-                className="rounded border border-border bg-canvas px-2 py-0.5 text-[11px] text-ink-secondary"
+                className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-medium text-ink-secondary"
               >
                 {FACILITY_LABELS[facility] || facility}
               </span>
             ))}
             {facilities.length > 2 && (
-              <span className="rounded px-1.5 py-0.5 text-[11px] text-ink-muted">
+              <span className="px-1 py-0.5 text-[11px] font-medium text-ink-muted">
                 +{facilities.length - 2}
               </span>
             )}
           </div>
         )}
 
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3 text-xs">
-          <span className="inline-flex items-center gap-1.5 truncate text-ink-muted">
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/60 pt-3 text-xs">
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-ink-muted">
             <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate">
               {location.operating_hours || "Jam belum tercantum"}
@@ -111,10 +123,9 @@ export function LocationCard({ location }: { location: RefillPoint }) {
           </span>
           <Link
             href={`/locations/${location.id}`}
-            className="inline-flex shrink-0 items-center gap-1 font-semibold text-brand transition-colors hover:text-brand-hover"
+            className="inline-flex shrink-0 items-center font-semibold text-brand transition-colors hover:text-brand-hover"
           >
             Detail
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
       </div>

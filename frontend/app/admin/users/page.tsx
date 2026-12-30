@@ -74,7 +74,7 @@ export default function AdminUsersPage() {
       title="Direktori Pengguna"
       description="Daftar akun pengguna dan administrator yang terdaftar pada sistem."
     >
-      <div className="mb-5 grid gap-3 rounded-lg border border-border bg-white p-4 sm:grid-cols-12">
+      <div className="mb-5 grid gap-3 rounded-2xl border border-border/90 bg-white p-4 sm:grid-cols-12">
         <div className="relative sm:col-span-8">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted"
@@ -121,7 +121,7 @@ export default function AdminUsersPage() {
         />
       ) : (
         <>
-          <div className="hidden overflow-hidden rounded-lg border border-border bg-white md:block">
+          <div className="hidden overflow-hidden rounded-2xl border border-border/90 bg-white md:block">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-border bg-surface-muted/70 text-xs font-semibold tracking-wide text-ink-secondary uppercase">
@@ -167,7 +167,7 @@ export default function AdminUsersPage() {
             {users.map((entry) => (
               <div
                 key={entry.id}
-                className="rounded-lg border border-border bg-white p-4"
+                className="rounded-2xl border border-border/90 bg-white p-4"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">

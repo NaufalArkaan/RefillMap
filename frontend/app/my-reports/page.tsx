@@ -209,7 +209,11 @@ export default function MyReportsPage() {
       actions={
         <Link
           href="/reports/create"
-          className={buttonClassName({ variant: "primary", size: "sm" })}
+          className={buttonClassName({
+            variant: "primary",
+            size: "md",
+            className: "rounded-full px-5",
+          })}
         >
           <PlusCircle className="h-4 w-4" aria-hidden="true" />
           Buat Laporan
@@ -225,10 +229,10 @@ export default function MyReportsPage() {
             setPage(1);
           }}
           className={cn(
-            "cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
+            "cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
             statusFilter === ""
               ? "border-brand bg-brand text-white"
-              : "border-border bg-white text-ink-secondary hover:bg-surface-muted"
+              : "border-border bg-white text-ink-secondary hover:border-brand/40 hover:text-ink"
           )}
         >
           Semua
@@ -242,10 +246,10 @@ export default function MyReportsPage() {
               setPage(1);
             }}
             className={cn(
-              "cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
+              "cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
               statusFilter === status
                 ? "border-brand bg-brand text-white"
-                : "border-border bg-white text-ink-secondary hover:bg-surface-muted"
+                : "border-border bg-white text-ink-secondary hover:border-brand/40 hover:text-ink"
             )}
           >
             {REPORT_STATUS_LABELS[status]}
@@ -282,7 +286,7 @@ export default function MyReportsPage() {
       ) : (
         <>
           {/* Desktop Table */}
-          <div className="hidden overflow-hidden rounded-lg border border-border bg-white md:block">
+          <div className="hidden overflow-hidden rounded-2xl border border-border/90 bg-white md:block">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-border bg-surface-muted/70 text-xs font-semibold tracking-wide text-ink-secondary uppercase">
@@ -363,7 +367,7 @@ export default function MyReportsPage() {
             {reports.map((report) => (
               <div
                 key={report.id}
-                className="rounded-lg border border-border bg-white p-4"
+                className="rounded-2xl border border-border/90 bg-white p-4"
               >
                 <div className="flex items-start justify-between gap-2">
                   <ReportStatusBadge status={report.status} />

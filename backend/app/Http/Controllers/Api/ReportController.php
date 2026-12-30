@@ -230,6 +230,7 @@ class ReportController extends Controller
         if (
             $photoToDelete !== null
             && str_starts_with($photoToDelete, 'reports/')
+            && ! str_contains($photoToDelete, '..')
             && Storage::disk('public')->exists($photoToDelete)
         ) {
             Storage::disk('public')->delete($photoToDelete);

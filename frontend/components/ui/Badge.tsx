@@ -13,7 +13,7 @@ export type BadgeVariant =
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
   neutral: "bg-surface-muted text-ink-secondary border-border",
   brand: "bg-brand-soft text-brand border-brand-soft-border",
-  water: "bg-water-soft text-water border-[#bdd6e2]",
+  water: "bg-water-soft text-water border-[#bce0ee]",
   amber: "bg-amber-soft text-amber border-amber-border",
   danger: "bg-danger-soft text-danger border-danger-border",
 };
@@ -32,7 +32,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
         VARIANT_CLASSES[variant],
         className
       )}
