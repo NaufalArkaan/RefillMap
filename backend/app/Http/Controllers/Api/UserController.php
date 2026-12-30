@@ -27,9 +27,11 @@ class UserController extends Controller
         $paginator = User::query()
             ->withCount('reports')
             ->when($search !== '', function (Builder $builder) use ($search): void {
-                $builder->where(function (Builder $subQuery) use ($search): void {
-                    $subQuery->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
+                $likeOperator = $builder->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+
+                $builder->where(function (Builder $subQuery) use ($search, $likeOperator): void {
+                    $subQuery->where('name', $likeOperator, "%{$search}%")
+                        ->orWhere('email', $likeOperator, "%{$search}%");
                 });
             })
             ->when($role !== null, fn (Builder $builder) => $builder->where('role', $role))

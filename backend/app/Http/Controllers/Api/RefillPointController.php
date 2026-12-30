@@ -239,7 +239,7 @@ class RefillPointController extends Controller
                 return true;
             });
         } catch (QueryException $e) {
-            if ((string) $e->getCode() === '23000') {
+            if (in_array((string) $e->getCode(), ['23000', '23503'], true)) {
                 return $this->errorResponse(
                     'Lokasi tidak dapat dihapus karena masih memiliki laporan terkait',
                     409

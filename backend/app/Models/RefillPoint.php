@@ -107,9 +107,11 @@ class RefillPoint extends Model
             return $query;
         }
 
-        return $query->where(function (Builder $subQuery) use ($term): void {
-            $subQuery->where('name', 'like', "%{$term}%")
-                ->orWhere('address', 'like', "%{$term}%");
+        $likeOperator = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+
+        return $query->where(function (Builder $subQuery) use ($term, $likeOperator): void {
+            $subQuery->where('name', $likeOperator, "%{$term}%")
+                ->orWhere('address', $likeOperator, "%{$term}%");
         });
     }
 

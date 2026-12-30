@@ -38,9 +38,11 @@ class CategoryController extends Controller
                 },
             ])
             ->when($search !== '', function (Builder $builder) use ($search): void {
-                $builder->where(function (Builder $subQuery) use ($search): void {
-                    $subQuery->where('name', 'like', "%{$search}%")
-                        ->orWhere('description', 'like', "%{$search}%");
+                $likeOperator = $builder->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+
+                $builder->where(function (Builder $subQuery) use ($search, $likeOperator): void {
+                    $subQuery->where('name', $likeOperator, "%{$search}%")
+                        ->orWhere('description', $likeOperator, "%{$search}%");
                 });
             })
             ->orderBy('name')
@@ -151,7 +153,7 @@ class CategoryController extends Controller
                 return true;
             });
         } catch (QueryException $e) {
-            if ((string) $e->getCode() === '23000') {
+            if (in_array((string) $e->getCode(), ['23000', '23503'], true)) {
                 return $this->errorResponse(
                     'Kategori tidak dapat dihapus karena masih digunakan oleh lokasi isi ulang',
                     409

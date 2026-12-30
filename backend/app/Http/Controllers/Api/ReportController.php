@@ -55,18 +55,20 @@ class ReportController extends Controller
                 fn (Builder $builder) => $builder->where('refill_point_id', (int) $validated['refill_point_id'])
             )
             ->when($search !== '', function (Builder $builder) use ($search, $isAdmin): void {
-                $builder->where(function (Builder $subQuery) use ($search, $isAdmin): void {
-                    $subQuery->where('description', 'like', "%{$search}%")
-                        ->orWhere('admin_note', 'like', "%{$search}%")
-                        ->orWhereHas('refillPoint', function (Builder $pointQuery) use ($search): void {
-                            $pointQuery->where('name', 'like', "%{$search}%")
-                                ->orWhere('address', 'like', "%{$search}%");
+                $likeOperator = $builder->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+
+                $builder->where(function (Builder $subQuery) use ($search, $isAdmin, $likeOperator): void {
+                    $subQuery->where('description', $likeOperator, "%{$search}%")
+                        ->orWhere('admin_note', $likeOperator, "%{$search}%")
+                        ->orWhereHas('refillPoint', function (Builder $pointQuery) use ($search, $likeOperator): void {
+                            $pointQuery->where('name', $likeOperator, "%{$search}%")
+                                ->orWhere('address', $likeOperator, "%{$search}%");
                         });
 
                     if ($isAdmin) {
-                        $subQuery->orWhereHas('user', function (Builder $userQuery) use ($search): void {
-                            $userQuery->where('name', 'like', "%{$search}%")
-                                ->orWhere('email', 'like', "%{$search}%");
+                        $subQuery->orWhereHas('user', function (Builder $userQuery) use ($search, $likeOperator): void {
+                            $userQuery->where('name', $likeOperator, "%{$search}%")
+                                ->orWhere('email', $likeOperator, "%{$search}%");
                         });
                     }
                 });
