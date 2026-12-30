@@ -1,0 +1,2743 @@
+{
+  "info": {
+    "_postman_id": "b6d9f1b4-3f63-4f88-9c67-refillmap2026",
+    "name": "RefillMap RESTful API (Local)",
+    "description": "Dokumentasi interaktif RESTful API **RefillMap — Water Refill Station Directory** (Laravel 12 + Sanctum + MySQL 8.0).\n\n### Cara Penggunaan Cepat\n1. Import file environment `RefillMap_Local.postman_environment.json` lalu pilih environment **RefillMap Local** di pojok kanan atas Postman.\n2. Pastikan backend Laravel berjalan (`php artisan serve --host=127.0.0.1 --port=8000`) dan MySQL aktif.\n3. Jalankan request **Login Admin** atau **Login User** di folder *1. Authentication & Profile* — token Sanctum akan **tersimpan otomatis** ke variabel `{{admin_token}}` dan `{{user_token}}`.\n4. Jalankan endpoint lainnya langsung tanpa copy-paste token secara manual.\n\n### Standar Format Respons JSON\n- Sukses: `{ \"success\": true, \"message\": \"...\", \"data\": ... }`\n- Paginated: `{ \"success\": true, \"message\": \"...\", \"data\": [...], \"meta\": { \"current_page\", \"per_page\", \"total\", \"last_page\" } }`\n- Validasi (422): `{ \"success\": false, \"message\": \"Validasi gagal\", \"errors\": { ... } }`\n- Error lain (401/403/404/409/429/500): `{ \"success\": false, \"message\": \"...\" }`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Authentication & Profile",
+      "description": "Endpoint autentikasi berbasis Laravel Sanctum Personal Access Token dan pengelolaan profil pengguna.",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "register"
+              ]
+            },
+            "description": "Mendaftarkan akun pengguna umum baru. Backend selalu memaksa `role = 'user'` (anti eskalasi privilege). Setelah berhasil, login melalui `POST /api/login`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pengguna Demo Baru\",\n  \"email\": \"pengguna.baru@refillmap.local\",\n  \"password\": \"Password123!\",\n  \"password_confirmation\": \"Password123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/register",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "register"
+                  ]
+                },
+                "description": "Mendaftarkan akun pengguna umum baru. Backend selalu memaksa `role = 'user'` (anti eskalasi privilege). Setelah berhasil, login melalui `POST /api/login`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Pengguna Demo Baru\",\n  \"email\": \"pengguna.baru@refillmap.local\",\n  \"password\": \"Password123!\",\n  \"password_confirmation\": \"Password123!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Registrasi berhasil. Silakan masuk menggunakan akun Anda.\",\n  \"data\": {\n    \"user\": {\n      \"id\": 5,\n      \"name\": \"Pengguna Demo Baru\",\n      \"email\": \"pengguna.baru@refillmap.local\",\n      \"role\": \"user\",\n      \"created_at\": \"2026-12-30T14:00:00.000000Z\",\n      \"updated_at\": \"2026-12-30T14:00:00.000000Z\"\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Login User (Auto-Save user_token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Autentikasi akun user pengujian (`naufal@refillmap.local`). Script post-response otomatis menyimpan token ke environment variable `{{user_token}}`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"naufal@refillmap.local\",\n  \"password\": \"Password123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/login",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "login"
+                  ]
+                },
+                "description": "Autentikasi akun user pengujian (`naufal@refillmap.local`). Script post-response otomatis menyimpan token ke environment variable `{{user_token}}`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"naufal@refillmap.local\",\n  \"password\": \"Password123!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Login berhasil\",\n  \"data\": {\n    \"user\": {\n      \"id\": 2,\n      \"name\": \"Naufal Pratama\",\n      \"email\": \"naufal@refillmap.local\",\n      \"role\": \"user\",\n      \"created_at\": \"2026-12-28T13:44:00.000000Z\",\n      \"updated_at\": \"2026-12-28T13:44:00.000000Z\"\n    },\n    \"token\": \"1|example-sanctum-user-token\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.token) {",
+                  "  pm.environment.set('user_token', res.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Admin (Auto-Save admin_token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Autentikasi akun administrator pengujian (`admin@refillmap.local`). Script post-response otomatis menyimpan token ke environment variable `{{admin_token}}`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@refillmap.local\",\n  \"password\": \"Admin123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/login",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "login"
+                  ]
+                },
+                "description": "Autentikasi akun administrator pengujian (`admin@refillmap.local`). Script post-response otomatis menyimpan token ke environment variable `{{admin_token}}`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"admin@refillmap.local\",\n  \"password\": \"Admin123!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Login berhasil\",\n  \"data\": {\n    \"user\": {\n      \"id\": 1,\n      \"name\": \"Admin RefillMap\",\n      \"email\": \"admin@refillmap.local\",\n      \"role\": \"admin\",\n      \"created_at\": \"2026-12-28T13:44:00.000000Z\",\n      \"updated_at\": \"2026-12-28T13:44:00.000000Z\"\n    },\n    \"token\": \"2|example-sanctum-admin-token\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.token) {",
+                  "  pm.environment.set('admin_token', res.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Current User Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/user",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "user"
+              ]
+            },
+            "description": "Mengambil profil pengguna yang sedang terautentikasi.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/user",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "user"
+                  ]
+                },
+                "description": "Mengambil profil pengguna yang sedang terautentikasi.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{user_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Profil pengguna berhasil diambil\",\n  \"data\": {\n    \"id\": 2,\n    \"name\": \"Naufal Pratama\",\n    \"email\": \"naufal@refillmap.local\",\n    \"role\": \"user\",\n    \"created_at\": \"2026-12-28T13:44:00.000000Z\",\n    \"updated_at\": \"2026-12-28T13:44:00.000000Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update User Profile & Optional Password",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/user",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "user"
+              ]
+            },
+            "description": "Memperbarui `name`, `email`, serta opsional mengubah kata sandi (wajib menyertakan `current_password`, `password`, dan `password_confirmation` jika mengganti kata sandi). Field `role` tidak dapat diubah.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Naufal Pratama\",\n  \"email\": \"naufal@refillmap.local\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/user",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "user"
+                  ]
+                },
+                "description": "Memperbarui `name`, `email`, serta opsional mengubah kata sandi (wajib menyertakan `current_password`, `password`, dan `password_confirmation` jika mengganti kata sandi). Field `role` tidak dapat diubah.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{user_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Naufal Pratama\",\n  \"email\": \"naufal@refillmap.local\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Profil berhasil diperbarui\",\n  \"data\": {\n    \"id\": 2,\n    \"name\": \"Naufal Pratama\",\n    \"email\": \"naufal@refillmap.local\",\n    \"role\": \"user\",\n    \"created_at\": \"2026-12-28T13:44:00.000000Z\",\n    \"updated_at\": \"2026-12-30T14:15:00.000000Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Logout (Revoke Active Token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "description": "Mencabut Personal Access Token yang sedang aktif. Token yang sudah dicabut langsung ditolak `401 Unauthorized` pada request berikutnya.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/logout",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "logout"
+                  ]
+                },
+                "description": "Mencabut Personal Access Token yang sedang aktif. Token yang sudah dicabut langsung ditolak `401 Unauthorized` pada request berikutnya.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{user_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Logout berhasil\",\n  \"data\": null\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Refill Points (Lokasi Isi Ulang)",
+      "description": "Endpoint publik untuk direktori & peta (hanya menampilkan `is_active=true` dan `is_verified=true`) serta endpoint CRUD khusus Admin.",
+      "item": [
+        {
+          "name": "List Refill Points (Public Search, Filter & Pagination)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/refill-points?page=1&per_page=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "refill-points"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Taman",
+                  "description": "Cari nama atau alamat",
+                  "disabled": true
+                },
+                {
+                  "key": "category_id",
+                  "value": "1",
+                  "description": "Filter ID kategori",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Nomor halaman"
+                },
+                {
+                  "key": "per_page",
+                  "value": "10",
+                  "description": "Item per halaman (1–100)"
+                }
+              ]
+            },
+            "description": "Mengambil daftar lokasi isi ulang aktif dan terverifikasi. Mendukung query `search`, `category_id`, `page`, dan `per_page` (maks 100)."
+          },
+          "response": [
+            {
+              "name": "200 OK (Paginated)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/refill-points?page=1&per_page=10",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "refill-points"
+                  ],
+                  "query": [
+                    {
+                      "key": "search",
+                      "value": "Taman",
+                      "description": "Cari nama atau alamat",
+                      "disabled": true
+                    },
+                    {
+                      "key": "category_id",
+                      "value": "1",
+                      "description": "Filter ID kategori",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "Nomor halaman"
+                    },
+                    {
+                      "key": "per_page",
+                      "value": "10",
+                      "description": "Item per halaman (1–100)"
+                    }
+                  ]
+                },
+                "description": "Mengambil daftar lokasi isi ulang aktif dan terverifikasi. Mendukung query `search`, `category_id`, `page`, dan `per_page` (maks 100)."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Data lokasi berhasil diambil\",\n  \"data\": [\n    {\n      \"id\": 1,\n      \"category_id\": 1,\n      \"category\": {\n        \"id\": 1,\n        \"name\": \"Public Water Refill\",\n        \"slug\": \"public-water-refill\"\n      },\n      \"name\": \"Refill Station Alun-Alun Malang\",\n      \"slug\": \"refill-station-alun-alun-malang\",\n      \"description\": \"[Data Demo Pengujian] Stasiun air minum gratis di sisi selatan taman Alun-Alun Kota Malang.\",\n      \"address\": \"Jl. Merdeka Selatan, Kiduldalem, Kec. Klojen, Kota Malang, Jawa Timur\",\n      \"latitude\": -7.9826145,\n      \"longitude\": 112.6308112,\n      \"operating_hours\": \"06:00 - 21:00\",\n      \"facilities\": [\n        \"Free Drinking Water\",\n        \"Bottle Refill\",\n        \"Public Access\"\n      ],\n      \"image\": null,\n      \"is_active\": true,\n      \"is_verified\": true,\n      \"created_at\": \"2026-12-28T13:44:00.000000Z\",\n      \"updated_at\": \"2026-12-28T13:44:00.000000Z\"\n    }\n  ],\n  \"meta\": {\n    \"current_page\": 1,\n    \"per_page\": 10,\n    \"total\": 10,\n    \"last_page\": 1\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Refill Points (Admin All & Status Filter)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/refill-points?page=1&per_page=15",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "refill-points"
+              ],
+              "query": [
+                {
+                  "key": "is_active",
+                  "value": "true",
+                  "description": "Filter status aktif (true/false)",
+                  "disabled": true
+                },
+                {
+                  "key": "is_verified",
+                  "value": "false",
+                  "description": "Filter status verifikasi (true/false)",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                }
+              ]
+            },
+            "description": "Dengan token Admin, endpoint mengembalikan seluruh lokasi (termasuk nonaktif & belum terverifikasi) serta mengaktifkan filter `is_active` dan `is_verified`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Refill Point Detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/refill-points/{{refill_point_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "refill-points",
+                "{{refill_point_id}}"
+              ]
+            },
+            "description": "Mengambil detail satu lokasi refill station beserta relasi kategori. Non-admin akan menerima `404` jika lokasi nonaktif atau belum terverifikasi."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/refill-points/{{refill_point_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "refill-points",
+                    "{{refill_point_id}}"
+                  ]
+                },
+                "description": "Mengambil detail satu lokasi refill station beserta relasi kategori. Non-admin akan menerima `404` jika lokasi nonaktif atau belum terverifikasi."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Detail lokasi berhasil diambil\",\n  \"data\": {\n    \"id\": 1,\n    \"category_id\": 1,\n    \"category\": {\n      \"id\": 1,\n      \"name\": \"Public Water Refill\",\n      \"slug\": \"public-water-refill\"\n    },\n    \"name\": \"Refill Station Alun-Alun Malang\",\n    \"slug\": \"refill-station-alun-alun-malang\",\n    \"description\": \"[Data Demo Pengujian] Stasiun air minum gratis di Alun-Alun Kota Malang.\",\n    \"address\": \"Jl. Merdeka Selatan, Kec. Klojen, Kota Malang\",\n    \"latitude\": -7.9826145,\n    \"longitude\": 112.6308112,\n    \"operating_hours\": \"06:00 - 21:00\",\n    \"facilities\": [\n      \"Free Drinking Water\",\n      \"Bottle Refill\"\n    ],\n    \"image\": null,\n    \"is_active\": true,\n    \"is_verified\": true\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create Refill Point (Admin - JSON)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/refill-points",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "refill-points"
+              ]
+            },
+            "description": "Menambahkan titik isi ulang baru (khusus Admin). Slug dibuat otomatis oleh backend. Script post-response menyimpan ID hasil pembuatan ke `{{created_refill_point_id}}`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 1,\n  \"name\": \"Refill Station Taman Trunojoyo\",\n  \"description\": \"Titik isi ulang air minum umum di area Taman Trunojoyo Malang.\",\n  \"address\": \"Jl. Trunojoyo, Klojen, Kota Malang, Jawa Timur\",\n  \"latitude\": -7.97735,\n  \"longitude\": 112.63712,\n  \"operating_hours\": \"07:00 - 20:00\",\n  \"facilities\": [\n    \"Free Drinking Water\",\n    \"Bottle Refill\",\n    \"Public Access\"\n  ],\n  \"is_active\": true,\n  \"is_verified\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/refill-points",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "refill-points"
+                  ]
+                },
+                "description": "Menambahkan titik isi ulang baru (khusus Admin). Slug dibuat otomatis oleh backend. Script post-response menyimpan ID hasil pembuatan ke `{{created_refill_point_id}}`.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"category_id\": 1,\n  \"name\": \"Refill Station Taman Trunojoyo\",\n  \"description\": \"Titik isi ulang air minum umum di area Taman Trunojoyo Malang.\",\n  \"address\": \"Jl. Trunojoyo, Klojen, Kota Malang, Jawa Timur\",\n  \"latitude\": -7.97735,\n  \"longitude\": 112.63712,\n  \"operating_hours\": \"07:00 - 20:00\",\n  \"facilities\": [\n    \"Free Drinking Water\",\n    \"Bottle Refill\",\n    \"Public Access\"\n  ],\n  \"is_active\": true,\n  \"is_verified\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Lokasi berhasil ditambahkan\",\n  \"data\": {\n    \"id\": 13,\n    \"category_id\": 1,\n    \"name\": \"Refill Station Taman Trunojoyo\",\n    \"slug\": \"refill-station-taman-trunojoyo\",\n    \"latitude\": -7.97735,\n    \"longitude\": 112.63712,\n    \"is_active\": true,\n    \"is_verified\": false\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.id) {",
+                  "  pm.environment.set('created_refill_point_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Refill Point (Admin - Multipart + Image)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/refill-points",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "refill-points"
+              ]
+            },
+            "description": "Menambahkan titik isi ulang baru disertai unggah file gambar (`jpg/jpeg/png/webp`, maks 2 MB). Pilih file gambar pada field `image` sebelum menekan Send.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "category_id",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "name",
+                  "value": "Refill Station Taman Singha",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Titik isi ulang air minum dengan foto lokasi.",
+                  "type": "text"
+                },
+                {
+                  "key": "address",
+                  "value": "Jl. Mertojoyo, Lowokwaru, Kota Malang",
+                  "type": "text"
+                },
+                {
+                  "key": "latitude",
+                  "value": "-7.9432100",
+                  "type": "text"
+                },
+                {
+                  "key": "longitude",
+                  "value": "112.6061200",
+                  "type": "text"
+                },
+                {
+                  "key": "operating_hours",
+                  "value": "08:00 - 18:00",
+                  "type": "text"
+                },
+                {
+                  "key": "facilities[0]",
+                  "value": "Free Drinking Water",
+                  "type": "text"
+                },
+                {
+                  "key": "facilities[1]",
+                  "value": "Bottle Refill",
+                  "type": "text"
+                },
+                {
+                  "key": "is_active",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "is_verified",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "image",
+                  "src": [],
+                  "type": "file",
+                  "description": "Pilih file JPG/PNG/WebP maks 2 MB"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Refill Point (Admin - JSON)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/refill-points/{{created_refill_point_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "refill-points",
+                "{{created_refill_point_id}}"
+              ]
+            },
+            "description": "Memperbarui informasi, status operasional (`is_active`), dan verifikasi (`is_verified`) lokasi. Mendukung `remove_image: true` untuk menghapus foto lama.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 1,\n  \"name\": \"Refill Station Taman Trunojoyo (Terverifikasi)\",\n  \"description\": \"Informasi lokasi telah diperbarui dan diverifikasi.\",\n  \"address\": \"Jl. Trunojoyo No. 2, Klojen, Kota Malang\",\n  \"latitude\": -7.97735,\n  \"longitude\": 112.63712,\n  \"operating_hours\": \"06:00 - 21:00\",\n  \"facilities\": [\n    \"Free Drinking Water\",\n    \"Bottle Refill\",\n    \"UV Filtration\"\n  ],\n  \"is_active\": true,\n  \"is_verified\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Refill Point (Admin - Multipart + Image)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/refill-points/{{created_refill_point_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "refill-points",
+                "{{created_refill_point_id}}"
+              ]
+            },
+            "description": "Memperbarui lokasi sekaligus mengganti gambar menggunakan `POST` + `_method=PUT` (konvensi Laravel untuk `multipart/form-data`). Foto lama otomatis dihapus dari storage.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "_method",
+                  "value": "PUT",
+                  "type": "text"
+                },
+                {
+                  "key": "category_id",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "name",
+                  "value": "Refill Station Taman Trunojoyo",
+                  "type": "text"
+                },
+                {
+                  "key": "address",
+                  "value": "Jl. Trunojoyo No. 2, Klojen, Kota Malang",
+                  "type": "text"
+                },
+                {
+                  "key": "latitude",
+                  "value": "-7.9773500",
+                  "type": "text"
+                },
+                {
+                  "key": "longitude",
+                  "value": "112.6371200",
+                  "type": "text"
+                },
+                {
+                  "key": "is_active",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "is_verified",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "image",
+                  "src": [],
+                  "type": "file",
+                  "description": "Pilih file gambar pengganti (maks 2 MB)"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Refill Point (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/refill-points/{{created_refill_point_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "refill-points",
+                "{{created_refill_point_id}}"
+              ]
+            },
+            "description": "Menghapus titik lokasi (khusus Admin). Akan mengembalikan `409 Conflict` bila lokasi masih memiliki laporan terkait (aturan FK `ON DELETE RESTRICT`).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/refill-points/{{created_refill_point_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "refill-points",
+                    "{{created_refill_point_id}}"
+                  ]
+                },
+                "description": "Menghapus titik lokasi (khusus Admin). Akan mengembalikan `409 Conflict` bila lokasi masih memiliki laporan terkait (aturan FK `ON DELETE RESTRICT`).",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Lokasi berhasil dihapus\",\n  \"data\": null\n}"
+            },
+            {
+              "name": "409 Conflict (Has Reports)",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/refill-points/{{created_refill_point_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "refill-points",
+                    "{{created_refill_point_id}}"
+                  ]
+                },
+                "description": "Menghapus titik lokasi (khusus Admin). Akan mengembalikan `409 Conflict` bila lokasi masih memiliki laporan terkait (aturan FK `ON DELETE RESTRICT`).",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Lokasi tidak dapat dihapus karena masih memiliki laporan terkait\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Categories (Kategori Lokasi)",
+      "description": "Endpoint publik daftar/detail kategori serta CRUD kategori khusus Admin.",
+      "item": [
+        {
+          "name": "List Categories (Public)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories?page=1&per_page=15",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Campus",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                }
+              ]
+            },
+            "description": "Mengambil daftar kategori lengkap dengan `refill_points_count`, mendukung `search`, `page`, dan `per_page`."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/categories?page=1&per_page=15",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "categories"
+                  ],
+                  "query": [
+                    {
+                      "key": "search",
+                      "value": "Campus",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "per_page",
+                      "value": "15"
+                    }
+                  ]
+                },
+                "description": "Mengambil daftar kategori lengkap dengan `refill_points_count`, mendukung `search`, `page`, dan `per_page`."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Data kategori berhasil diambil\",\n  \"data\": [\n    {\n      \"id\": 1,\n      \"name\": \"Public Water Refill\",\n      \"slug\": \"public-water-refill\",\n      \"description\": \"Titik isi ulang air minum gratis di ruang publik seperti taman kota dan alun-alun.\",\n      \"refill_points_count\": 3\n    }\n  ],\n  \"meta\": {\n    \"current_page\": 1,\n    \"per_page\": 15,\n    \"total\": 4,\n    \"last_page\": 1\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Category Detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories/{{category_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                "{{category_id}}"
+              ]
+            },
+            "description": "Mengambil detail satu kategori berdasarkan ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Category (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories"
+              ]
+            },
+            "description": "Menambahkan kategori baru (khusus Admin). Nama kategori unik dan slug dibuat otomatis. ID disimpan otomatis ke `{{created_category_id}}`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Transit Refill Hub\",\n  \"description\": \"Titik isi ulang air minum di stasiun kereta, terminal, dan halte transit.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.id) {",
+                  "  pm.environment.set('created_category_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Category (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories/{{created_category_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                "{{created_category_id}}"
+              ]
+            },
+            "description": "Memperbarui nama dan deskripsi kategori (khusus Admin).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Transit Refill Station\",\n  \"description\": \"Stasiun isi ulang air minum pada area transportasi umum.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Category (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories/{{created_category_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                "{{created_category_id}}"
+              ]
+            },
+            "description": "Menghapus kategori (khusus Admin). Mengembalikan `409 Conflict` bila kategori masih digunakan oleh `refill_points`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/categories/{{created_category_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "categories",
+                    "{{created_category_id}}"
+                  ]
+                },
+                "description": "Menghapus kategori (khusus Admin). Mengembalikan `409 Conflict` bila kategori masih digunakan oleh `refill_points`.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Kategori berhasil dihapus\",\n  \"data\": null\n}"
+            },
+            {
+              "name": "409 Conflict (Category In Use)",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/categories/{{created_category_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "categories",
+                    "{{created_category_id}}"
+                  ]
+                },
+                "description": "Menghapus kategori (khusus Admin). Mengembalikan `409 Conflict` bila kategori masih digunakan oleh `refill_points`.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Kategori tidak dapat dihapus karena masih digunakan oleh lokasi isi ulang\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Reports (Pelaporan Kondisi Lokasi)",
+      "description": "Pelaporan kondisi lokasi oleh pengguna terautentikasi dan moderasi status laporan oleh Admin.",
+      "item": [
+        {
+          "name": "List My Reports (User)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports?page=1&per_page=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "pending",
+                  "description": "pending | in_progress | resolved | rejected",
+                  "disabled": true
+                },
+                {
+                  "key": "report_type",
+                  "value": "damaged_facility",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "keran",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Mengambil daftar laporan milik pengguna yang sedang login. Mendukung filter `status`, `report_type`, `refill_point_id`, `search`, dan pagination.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List All Reports (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports?page=1&per_page=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "pending",
+                  "disabled": true
+                },
+                {
+                  "key": "report_type",
+                  "value": "damaged_facility",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Dengan token Admin, mengembalikan seluruh laporan dari semua pengguna dilengkapi filter `status`, `report_type`, dan `search` (termasuk nama/email pelapor).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Report Detail (Owner / Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}"
+              ]
+            },
+            "description": "Mengambil detail satu laporan. User biasa hanya dapat melihat laporannya sendiri (akses ke laporan orang lain ditolak `403 Forbidden`).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Report (User - JSON)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports"
+              ]
+            },
+            "description": "Membuat laporan kondisi lokasi baru. Status selalu dipaksa `pending` oleh backend, dan non-admin hanya dapat melapor lokasi aktif & terverifikasi. ID otomatis disimpan ke `{{created_report_id}}`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refill_point_id\": 1,\n  \"report_type\": \"damaged_facility\",\n  \"description\": \"Keran sebelah kanan pada stasiun air minum agak longgar sehingga aliran air tidak stabil.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/reports",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reports"
+                  ]
+                },
+                "description": "Membuat laporan kondisi lokasi baru. Status selalu dipaksa `pending` oleh backend, dan non-admin hanya dapat melapor lokasi aktif & terverifikasi. ID otomatis disimpan ke `{{created_report_id}}`.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{user_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refill_point_id\": 1,\n  \"report_type\": \"damaged_facility\",\n  \"description\": \"Keran sebelah kanan pada stasiun air minum agak longgar sehingga aliran air tidak stabil.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Laporan berhasil dikirim\",\n  \"data\": {\n    \"id\": 6,\n    \"user_id\": 2,\n    \"refill_point_id\": 1,\n    \"report_type\": \"damaged_facility\",\n    \"description\": \"Keran sebelah kanan pada stasiun air minum agak longgar sehingga aliran air tidak stabil.\",\n    \"photo\": null,\n    \"status\": \"pending\",\n    \"admin_note\": null\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.id) {",
+                  "  pm.environment.set('created_report_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Report (User - Multipart + Photo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports"
+              ]
+            },
+            "description": "Membuat laporan baru disertai unggah foto bukti (`jpg/jpeg/png/webp`, maks 2 MB). File tersimpan di `storage/app/public/reports/`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "refill_point_id",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "report_type",
+                  "value": "unavailable_water",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Tangki air di lokasi tampak kosong saat dikunjungi siang hari.",
+                  "type": "text"
+                },
+                {
+                  "key": "photo",
+                  "src": [],
+                  "type": "file",
+                  "description": "Pilih file foto JPG/PNG/WebP maks 2 MB"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Pending Report (Owner - JSON)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports/{{created_report_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{created_report_id}}"
+              ]
+            },
+            "description": "Mengubah laporan milik sendiri **hanya selama status masih `pending`**. Ditolak `403` jika sudah diproses/selesai/ditolak atau milik pengguna lain.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"report_type\": \"unavailable_water\",\n  \"description\": \"Pembaruan laporan: selain keran longgar, pasokan air juga sempat habis pada sore hari.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Pending Report (Owner - Multipart + Photo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports/{{created_report_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{created_report_id}}"
+              ]
+            },
+            "description": "Mengubah laporan pending sekaligus mengganti foto pendukung melalui `POST` + `_method=PUT`. Foto lama otomatis dihapus dari storage.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "_method",
+                  "value": "PUT",
+                  "type": "text"
+                },
+                {
+                  "key": "report_type",
+                  "value": "damaged_facility",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Pembaruan laporan dengan foto kondisi terbaru.",
+                  "type": "text"
+                },
+                {
+                  "key": "photo",
+                  "src": [],
+                  "type": "file",
+                  "description": "Pilih foto pengganti (maks 2 MB)"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Report Status & Admin Note (Admin Only)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports/{{created_report_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{created_report_id}}",
+                "status"
+              ]
+            },
+            "description": "Memperbarui status tindak lanjut laporan (`pending`, `in_progress`, `resolved`, `rejected`) beserta catatan admin (`admin_note`). Khusus Admin.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"in_progress\",\n  \"admin_note\": \"Laporan diterima, tim lapangan dijadwalkan memeriksa lokasi besok pagi.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/reports/{{created_report_id}}/status",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reports",
+                    "{{created_report_id}}",
+                    "status"
+                  ]
+                },
+                "description": "Memperbarui status tindak lanjut laporan (`pending`, `in_progress`, `resolved`, `rejected`) beserta catatan admin (`admin_note`). Khusus Admin.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"in_progress\",\n  \"admin_note\": \"Laporan diterima, tim lapangan dijadwalkan memeriksa lokasi besok pagi.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Status laporan berhasil diperbarui\",\n  \"data\": {\n    \"id\": 6,\n    \"status\": \"in_progress\",\n    \"admin_note\": \"Laporan diterima, tim lapangan dijadwalkan memeriksa lokasi besok pagi.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete Pending Report (Owner Only)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports/{{created_report_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{created_report_id}}"
+              ]
+            },
+            "description": "Menghapus laporan milik sendiri selama masih berstatus `pending`. Jika status sudah diubah oleh admin, request akan ditolak `403 Forbidden`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Admin Users & Dashboard Stats",
+      "description": "Endpoint monitoring statistik sistem dan direktori pengguna khusus Admin.",
+      "item": [
+        {
+          "name": "Get Dashboard Statistics (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboard/stats",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard",
+                "stats"
+              ]
+            },
+            "description": "Mengambil statistik agregat aktual dari database MySQL (bukan dummy/hardcoded).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/dashboard/stats",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "dashboard",
+                    "stats"
+                  ]
+                },
+                "description": "Mengambil statistik agregat aktual dari database MySQL (bukan dummy/hardcoded).",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Statistik dashboard berhasil diambil\",\n  \"data\": {\n    \"total_refill_points\": 12,\n    \"total_categories\": 4,\n    \"total_users\": 4,\n    \"total_reports\": 5,\n    \"pending_reports\": 1\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Users (Admin Search & Role Filter)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users?page=1&per_page=15",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "naufal",
+                  "disabled": true
+                },
+                {
+                  "key": "role",
+                  "value": "user",
+                  "description": "admin | user",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                }
+              ]
+            },
+            "description": "Mengambil daftar pengguna terdaftar dengan pagination, jumlah laporan (`reports_count`), pencarian (`search`), dan filter peran (`role`: `admin` | `user`). Field sensitif seperti `password` tidak pernah dikembalikan.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/users?page=1&per_page=15",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "users"
+                  ],
+                  "query": [
+                    {
+                      "key": "search",
+                      "value": "naufal",
+                      "disabled": true
+                    },
+                    {
+                      "key": "role",
+                      "value": "user",
+                      "description": "admin | user",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "per_page",
+                      "value": "15"
+                    }
+                  ]
+                },
+                "description": "Mengambil daftar pengguna terdaftar dengan pagination, jumlah laporan (`reports_count`), pencarian (`search`), dan filter peran (`role`: `admin` | `user`). Field sensitif seperti `password` tidak pernah dikembalikan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Data pengguna berhasil diambil\",\n  \"data\": [\n    {\n      \"id\": 2,\n      \"name\": \"Naufal Pratama\",\n      \"email\": \"naufal@refillmap.local\",\n      \"role\": \"user\",\n      \"reports_count\": 2,\n      \"created_at\": \"2026-12-28T13:44:00.000000Z\"\n    }\n  ],\n  \"meta\": {\n    \"current_page\": 1,\n    \"per_page\": 15,\n    \"total\": 4,\n    \"last_page\": 1\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Security & Negative Cases (QA)",
+      "description": "Kumpulan skenario uji negatif untuk memverifikasi proteksi autentikasi (`401`), otorisasi peran (`403`), data tidak ditemukan (`404`), dan validasi input (`422`).",
+      "item": [
+        {
+          "name": "[401] Guest Access Protected Endpoint",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboard/stats",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard",
+                "stats"
+              ]
+            },
+            "description": "Menguji akses tanpa Bearer token harus ditolak dengan `401 Unauthorized` JSON."
+          },
+          "response": [
+            {
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/dashboard/stats",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "dashboard",
+                    "stats"
+                  ]
+                },
+                "description": "Menguji akses tanpa Bearer token harus ditolak dengan `401 Unauthorized` JSON."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Anda harus login terlebih dahulu\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "[403] User Access Admin Endpoint",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboard/stats",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard",
+                "stats"
+              ]
+            },
+            "description": "Menguji akun role `user` mencoba mengakses endpoint admin harus ditolak dengan `403 Forbidden`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "403 Forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/dashboard/stats",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "dashboard",
+                    "stats"
+                  ]
+                },
+                "description": "Menguji akun role `user` mencoba mengakses endpoint admin harus ditolak dengan `403 Forbidden`.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{user_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Anda tidak memiliki akses\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "[404] Nonexistent Refill Point",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/refill-points/999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "refill-points",
+                "999999"
+              ]
+            },
+            "description": "Menguji ID lokasi yang tidak ditemukan mengembalikan `404 Not Found` JSON."
+          },
+          "response": [
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/refill-points/999999",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "refill-points",
+                    "999999"
+                  ]
+                },
+                "description": "Menguji ID lokasi yang tidak ditemukan mengembalikan `404 Not Found` JSON."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Data tidak ditemukan\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "[422] Invalid Refill Point Payload",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/refill-points",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "refill-points"
+              ]
+            },
+            "description": "Menguji validasi koordinat di luar batas (`latitude: 999`) dan field kosong mengembalikan `422 Unprocessable Entity` lengkap dengan objek `errors`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 999999,\n  \"name\": \"\",\n  \"address\": \"\",\n  \"latitude\": 999,\n  \"longitude\": -999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "422 Validation Error",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/refill-points",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "refill-points"
+                  ]
+                },
+                "description": "Menguji validasi koordinat di luar batas (`latitude: 999`) dan field kosong mengembalikan `422 Unprocessable Entity` lengkap dengan objek `errors`.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"category_id\": 999999,\n  \"name\": \"\",\n  \"address\": \"\",\n  \"latitude\": 999,\n  \"longitude\": -999\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Validasi gagal\",\n  \"errors\": {\n    \"category_id\": [\n      \"Kategori yang dipilih tidak ditemukan\"\n    ],\n    \"name\": [\n      \"Nama lokasi wajib diisi\"\n    ],\n    \"address\": [\n      \"Alamat lokasi wajib diisi\"\n    ],\n    \"latitude\": [\n      \"Latitude harus berada pada rentang -90 sampai 90\"\n    ],\n    \"longitude\": [\n      \"Longitude harus berada pada rentang -180 sampai 180\"\n    ]\n  }\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

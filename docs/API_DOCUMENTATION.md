@@ -41,16 +41,17 @@ Authorization: Bearer <SANCTUM_TOKEN>   # Wajib pada endpoint terproteksi
 
 ---
 
-## 2. Daftar Lengkap Endpoint (22 Routes)
+## 2. Daftar Lengkap Endpoint (23 Routes)
 
 ### A. Authentication
 
 | Method | Endpoint | Akses | Status | Deskripsi |
 |---|---|---|---|---|
-| `POST` | `/api/register` | Guest (`throttle:20,1`) | `201` | Registrasi user baru (role dipaksa `user`) + token Sanctum |
-| `POST` | `/api/login` | Guest (`throttle:20,1`) | `200` | Autentikasi email & password + token Sanctum |
+| `POST` | `/api/register` | Guest (`throttle:20,1`) | `201` | Registrasi user baru (role dipaksa `user`); mengembalikan `data.user` lalu user login via `/api/login` |
+| `POST` | `/api/login` | Guest (`throttle:20,1`) | `200` | Autentikasi email & password + token Sanctum (`Bearer`) |
 | `POST` | `/api/logout` | `auth:sanctum` | `200` | Mencabut Personal Access Token yang sedang aktif |
 | `GET` | `/api/user` | `auth:sanctum` | `200` | Mengambil profil pengguna yang sedang login |
+| `PUT` | `/api/user` | `auth:sanctum` | `200` | Memperbarui profil (`name`, `email`) dan opsional ganti kata sandi (`current_password`, `password`, `password_confirmation`) |
 
 ### B. Refill Points (Lokasi Isi Ulang)
 
@@ -119,5 +120,14 @@ curl -H "Accept: application/json" \
   -H "Authorization: Bearer <ADMIN_TOKEN>" \
   http://localhost:8000/api/dashboard/stats
 ```
+
+---
+
+## 4. Koleksi Postman Siap Impor (Auto-Generated Docs)
+
+File JSON siap impor ke aplikasi **Postman** tersedia di direktori `docs/postman/`:
+
+1. **Collection (Postman v2.1):** [`docs/postman/RefillMap_API.postman_collection.json`](postman/RefillMap_API.postman_collection.json) — memuat seluruh 23 endpoint API (34 skenario termasuk upload `multipart/form-data` & pengujian keamanan negatif `401`/`403`/`422`), deskripsi tiap endpoint, contoh response tersimpan (*Saved Examples*), dan script otomatis penyimpan `user_token`, `admin_token`, serta ID resource hasil CRUD.
+2. **Environment Lokal:** [`docs/postman/RefillMap_Local.postman_environment.json`](postman/RefillMap_Local.postman_environment.json) — konfigurasi `base_url` lokal (`http://localhost:8000/api`) dan akun uji seeded.
 
 Detail spesifikasi mendalam per modul juga tersedia pada [BACKEND_AND_CORE_API.md](BACKEND_AND_CORE_API.md) dan [AUTH_REPORTS_AND_ADMIN_API.md](AUTH_REPORTS_AND_ADMIN_API.md).
