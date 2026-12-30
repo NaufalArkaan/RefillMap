@@ -283,6 +283,22 @@ Hasil pengujian lengkap (42/42 PHPUnit tests, 19/19 Live E2E API & Security chec
 |---|---|
 | ![Landing Page Desktop](docs/screenshots/landing-desktop.png) | ![Peta Interaktif Desktop](docs/screenshots/map-desktop.png) |
 
-| Dasbor Administrator (1440×900) | Tampilan Mobile Responsif (375×812) |
+| Dasbor Administrator (1440×900) | Landing Mobile Responsif (375×812) |
 |---|---|
 | ![Dasbor Admin](docs/screenshots/admin-dashboard.png) | ![Landing Mobile](docs/screenshots/landing-mobile.png) |
+
+| Buat Laporan + Pencarian Lokasi (Mobile 375×812) | Manajemen Lokasi Admin (Mobile 375×812) |
+|---|---|
+| ![Buat Laporan Mobile](docs/screenshots/user-create-report-mobile.png) | ![Admin Lokasi Mobile](docs/screenshots/admin-locations-mobile.png) |
+
+---
+
+## 15. Tim Pengembang
+
+| No. | Nama | NIM | Role & Tanggung Jawab |
+|---|---|---|---|
+| 1 | **Muhammad Robi Ardita** | `202410370110002` | Backend Developer — Database, Migration, Seeder, Eloquent ORM, Core API Lokasi & Kategori |
+| 2 | **Syahrial Nur Faturrahman** | `202410370110009` | Frontend Developer — Next.js App Router, UI/UX Design System, Dashboard & Reusable Components |
+| 3 | **Ismail Dwi Muh. Anugerah** | `202410370110013` | Backend Developer — Laravel Sanctum Auth, RBAC/Policy, Reports, Users & Dashboard Statistics API |
+| 4 | **Farid Al Farizi** | `202410370110017` | Geospatial Developer — Integrasi Leaflet, React-Leaflet, OpenStreetMap, Geolocation & Coordinate Picker |
+| 5 | **Naufal Arkaan** | `202410370110020` | Project Lead, System Integration, Quality Assurance & Deployment Lead |
